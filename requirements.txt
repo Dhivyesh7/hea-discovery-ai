@@ -1,0 +1,11 @@
+# Core runtime (versions used to build and test this release)
+numpy>=2.0
+pandas>=2.2
+scikit-learn==1.9.1   # pinned: trained models are pickled with this version
+scipy>=1.13
+joblib>=1.4
+starlette>=0.40
+uvicorn>=0.30
+anyio>=4.0
+reportlab>=4.0
+matplotlib>=3.8

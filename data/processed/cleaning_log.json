@@ -1,0 +1,220 @@
+{
+  "steps": [
+    {
+      "step": "loaded",
+      "rows": 13029,
+      "by_source": {
+        "ultera_amk": 8872,
+        "mpea2020": 4157
+      }
+    },
+    {
+      "step": "composition parsed",
+      "rows": 13025,
+      "unparsable_formulas": [
+        "(Gd0.2Tb0.18Dy0.18Co0.2Al0.24)43H57"
+      ],
+      "n_unparsable": 1
+    },
+    {
+      "step": "kept alloys with >=3 elements",
+      "rows": 13016
+    },
+    {
+      "step": "dropped rows without DOI",
+      "rows": 13016
+    },
+    {
+      "step": "plausibility ranges",
+      "rows": 13000,
+      "n_rejected": 16,
+      "rejected": [
+        {
+          "source": "ultera_amk",
+          "source_file": "LessCommonElements_Nov2024.csv",
+          "formula_raw": "SnBiIn",
+          "property": "hardness",
+          "value": 6.070216638709447,
+          "doi": "10.1007/s42243-024-01338-8"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "LessCommonElements_Nov2024.csv",
+          "formula_raw": "SnBiInSb0.1",
+          "property": "hardness",
+          "value": 6.730240194153968,
+          "doi": "10.1007/s42243-024-01338-8"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "LessCommonElements_Nov2024.csv",
+          "formula_raw": "SnBiInSb0.2",
+          "property": "hardness",
+          "value": 6.900246261465434,
+          "doi": "10.1007/s42243-024-01338-8"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "LessCommonElements_Nov2024.csv",
+          "formula_raw": "SnBiInSb0.3",
+          "property": "hardness",
+          "value": 7.700274813519398,
+          "doi": "10.1007/s42243-024-01338-8"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "LessCommonElements_Nov2024.csv",
+          "formula_raw": "SnBiInSb0.4",
+          "property": "hardness",
+          "value": 7.940283379135587,
+          "doi": "10.1007/s42243-024-01338-8"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "LessCommonElements_Nov2024.csv",
+          "formula_raw": "SnBiInSb0.5",
+          "property": "hardness",
+          "value": 8.700310503586852,
+          "doi": "10.1007/s42243-024-01338-8"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "MiscSmallUploads_Spring2026.csv",
+          "formula_raw": "Mo Ti Zr Cr0.5 Nb",
+          "property": "hardness",
+          "value": 1620.5078339698061,
+          "doi": "10.1016/j.ijrmhm.2025.107571"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "MiscSmallUploads_Spring2026.csv",
+          "formula_raw": "Mo Ti Zr Cr0.5 Nb",
+          "property": "ys",
+          "value": 0.002238,
+          "doi": "10.1016/j.ijrmhm.2025.107571"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "MiscSmallUploads_Spring2026.csv",
+          "formula_raw": "Mo Ti Zr Cr0.5 Nb",
+          "property": "ys",
+          "value": 0.001918,
+          "doi": "10.1016/j.ijrmhm.2025.107571"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "MiscSmallUploads_Spring2026.csv",
+          "formula_raw": "Mg30 Zn30 Sn30 Sr5 Bi5",
+          "property": "ys",
+          "value": 0.00019284,
+          "doi": "10.3390/coatings12040531"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "MiscSmallUploads_Spring2026.csv",
+          "formula_raw": "Ti86.2 Al10.2 V3.6",
+          "property": "max_strength",
+          "value": 0.001415,
+          "doi": "10.1016/j.jmrt.2025.12.182"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "MiscSmallUploads_Spring2026.csv",
+          "formula_raw": "Mo Ti Zr Cr0.5 Nb",
+          "property": "max_strength",
+          "value": 0.0023106,
+          "doi": "10.1016/j.ijrmhm.2025.107571"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "MiscSmallUploads_Spring2026.csv",
+          "formula_raw": "Mo Ti Zr Cr0.5 Nb",
+          "property": "max_strength",
+          "value": 0.0019183,
+          "doi": "10.1016/j.ijrmhm.2025.107571"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "DuctilitySearch_Feb24.csv",
+          "formula_raw": "Nb40 Ti40 V20",
+          "property": "elongation",
+          "value": 120.5,
+          "doi": "10.1016/j.jallcom.2022.168465"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "DuctilitySearch_Feb24.csv",
+          "formula_raw": "Al15 Nb40 Ti40 V5",
+          "property": "elongation",
+          "value": 211.1,
+          "doi": "10.1016/j.jallcom.2022.168465"
+        },
+        {
+          "source": "ultera_amk",
+          "source_file": "DuctilitySearch_Feb24.csv",
+          "formula_raw": "Al20 Nb40 Ti40",
+          "property": "elongation",
+          "value": 121.2,
+          "doi": "10.1016/j.jallcom.2022.168465"
+        }
+      ]
+    },
+    {
+      "step": "duplicate removal (values within 2% for same alloy/paper/conditions)",
+      "rows": 8483,
+      "n_removed": 4517
+    }
+  ],
+  "ultera_skipped_files": [
+    "Jang2024_DFT_RCCA.csv"
+  ],
+  "final": {
+    "n_records": 8483,
+    "n_alloys": 2277,
+    "n_dois": 599,
+    "n_records_with_citation_key_only": 87,
+    "n_systems": 578,
+    "by_property": {
+      "comp_strain_C": {
+        "records": 656,
+        "alloys": 382,
+        "dois": 150
+      },
+      "elongation_T": {
+        "records": 568,
+        "alloys": 236,
+        "dois": 129
+      },
+      "hardness": {
+        "records": 1887,
+        "alloys": 1253,
+        "dois": 284
+      },
+      "max_strength_C": {
+        "records": 582,
+        "alloys": 326,
+        "dois": 121
+      },
+      "phase": {
+        "records": 2317,
+        "alloys": 1810,
+        "dois": 514
+      },
+      "uts_T": {
+        "records": 524,
+        "alloys": 235,
+        "dois": 129
+      },
+      "ys_C": {
+        "records": 1384,
+        "alloys": 626,
+        "dois": 205
+      },
+      "ys_T": {
+        "records": 565,
+        "alloys": 240,
+        "dois": 132
+      }
+    }
+  }
+}

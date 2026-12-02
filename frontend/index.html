@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HEA Discovery AI</title>
+  <meta name="description" content="Predict, explain and design high-entropy alloys from curated experimental data.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@500;600;700&family=Fira+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23c8a13a'/%3E%3Cstop offset='.5' stop-color='%236a3f96'/%3E%3Cstop offset='1' stop-color='%232f5e9e'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='6' fill='%231d232b'/%3E%3Crect x='5' y='13' width='22' height='6' rx='3' fill='url(%23g)'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" id="rail">
+      <a class="brand" href="#/">
+        <div class="brand-bar" aria-hidden="true"></div>
+        <div class="brand-name">HEA Discovery AI</div>
+        <div class="brand-tag">Discover. Predict. Optimize. Engineer.</div>
+      </a>
+      <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="nav">Menu</button>
+      <nav class="nav" id="nav" aria-label="Main">
+        <div class="nav-group" style="--c: var(--straw)">
+          <div class="nav-group-title">Discover</div>
+          <a href="#/">Dashboard</a>
+          <a href="#/literature">Literature explorer</a>
+          <a href="#/data">Dataset &amp; sources</a>
+        </div>
+        <div class="nav-group" style="--c: var(--bronze)">
+          <div class="nav-group-title">Predict</div>
+          <a href="#/predict">Alloy predictor</a>
+          <a href="#/compare">Compare alloys</a>
+          <a href="#/report">Alloy report</a>
+        </div>
+        <div class="nav-group" style="--c: var(--violet)">
+          <div class="nav-group-title">Optimize</div>
+          <a href="#/design">Inverse design</a>
+          <a href="#/experiment">Next experiment</a>
+        </div>
+        <div class="nav-group" style="--c: var(--blue)">
+          <div class="nav-group-title">Engineer</div>
+          <a href="#/applications">Application suitability</a>
+          <a href="#/models">Model performance</a>
+        </div>
+      </nav>
+      <div class="rail-foot">
+        <div class="legend">
+          <span class="ev ev-measured"><i></i>Published measurement</span>
+          <span class="ev ev-predicted"><i></i>ML prediction</span>
+          <span class="ev ev-hypothetical"><i></i>Hypothetical alloy</span>
+        </div>
+        Predictions are estimates from published data, not test results. No alloy shown here is industrially qualified.
+      </div>
+    </aside>
+    <main id="main" tabindex="-1"></main>
+  </div>
+  <script type="module" src="/assets/js/app.js"></script>
+</body>
+</html>

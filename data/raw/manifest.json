@@ -1,0 +1,34 @@
+{
+  "collected_at": "2026-12-02T14:01:07.572116+00:00",
+  "sources": {
+    "mpea2020": {
+      "key": "mpea2020",
+      "name": "Expanded MPEA mechanical-property dataset (Citrine Informatics / UCSB / AFRL)",
+      "citation": "C.K.H. Borg, C. Frey, J. Moh, T.M. Pollock, S. Gorsse, D.B. Miracle, O.N. Senkov, B. Meredig, J.E. Saal, Expanded dataset of mechanical properties and observed phases of multi-principal element alloys, Scientific Data 7, 430 (2020)",
+      "doi": "10.1038/s41597-020-00768-9",
+      "licence": "Apache-2.0 (repository); data also on Figshare 10.6084/m9.figshare.12642953",
+      "git_url": "https://github.com/CitrineInformatics/MPEA_dataset.git",
+      "files": [
+        "MPEA_dataset.csv",
+        "references/references.csv"
+      ],
+      "notes": "Includes and corrects the Gorsse et al. 2018 (10.1016/j.dib.2018.11.111) and Couzinie et al. 2018 (10.1016/j.dib.2018.10.071) compilations, plus 2019 literature. 1545 records, 630 alloys, 265 DOIs.",
+      "commit": "d31e2510cccc3fb9e79d43ad62652f64ef8c2c5e",
+      "path": "/home/claude/hea-discovery-ai/data/raw/mpea2020"
+    },
+    "ultera_amk": {
+      "key": "ultera_amk",
+      "name": "ULTERA database community contributions (A.M. Krajewski, Phases Research Lab, Penn State)",
+      "citation": "A.M. Krajewski et al., ULTERA database of high entropy alloys (ARPA-E ULTIMATE); contribution repository github.com/amkrajewski/ultera-contribute-amkrajewski",
+      "doi": "",
+      "licence": "LGPL-3.0 (repository)",
+      "git_url": "https://github.com/amkrajewski/ultera-contribute-amkrajewski.git",
+      "files": [
+        "*.csv"
+      ],
+      "notes": "Long-format records, one DOI per row; only rows tagged Source=EXP are used. Includes Detor et al. 2022 (10.1016/j.dib.2022.108582), the Wang et al. 2023 hardness compilation (10.1016/j.ijrmhm.2023.106246) and many single-paper extractions. DFT rows (e.g. Jang2024_DFT_RCCA) are excluded.",
+      "commit": "a43b3c371111170acd24d0542085845db844d570",
+      "path": "/home/claude/hea-discovery-ai/data/raw/ultera_amk"
+    }
+  }
+}
