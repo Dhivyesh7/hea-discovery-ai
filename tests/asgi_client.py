@@ -35,20 +35,31 @@ class ASGIClient:
         out = {"status": None, "headers": [], "body": b""}
         sent = {"done": False}
 
-        async def receive():
-            if not sent["done"]:
-                sent["done"] = True
-                return {"type": "http.request", "body": body, "more_body": False}
-            return {"type": "http.disconnect"}
+        async def run():
+            finished = anyio.Event()
 
-        async def send(msg):
-            if msg["type"] == "http.response.start":
-                out["status"] = msg["status"]
-                out["headers"] = msg.get("headers", [])
-            elif msg["type"] == "http.response.body":
-                out["body"] += msg.get("body", b"")
+            async def receive():
+                if not sent["done"]:
+                    sent["done"] = True
+                    return {"type": "http.request", "body": body, "more_body": False}
+                # Like a real client, stay connected until the whole response has been sent.
+                # (Returning a disconnect immediately makes streamed/file responses abort early.)
+                await finished.wait()
+                return {"type": "http.disconnect"}
 
-        anyio.run(self.app, scope, receive, send)
+            async def send(msg):
+                if msg["type"] == "http.response.start":
+                    out["status"] = msg["status"]
+                    out["headers"] = msg.get("headers", [])
+                elif msg["type"] == "http.response.body":
+                    out["body"] += msg.get("body", b"")
+                    if not msg.get("more_body", False):
+                        finished.set()
+
+            await self.app(scope, receive, send)
+            finished.set()
+
+        anyio.run(run)
         return Response(out["status"], out["headers"], out["body"])
 
     def get(self, path, params=None):

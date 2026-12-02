@@ -51,8 +51,10 @@ def xy(spec: TargetSpec, vocab: list[str], df: pd.DataFrame | None = None):
     d = target_frame(spec, df)
     comps = F.comps_from_json(d.composition_json)
     temps = d.test_temp_C.to_numpy(float) if spec.temp_feature else None
-    X = F.build(comps, vocab, processing=list(d.processing_class.where(d.processing_class.notna(), None)),
-                temps=temps, temp_feature=spec.temp_feature)
+    from ..data.processing import PROC_FEATURES
+    procs = [{**{k: float(getattr(r, k)) for k in PROC_FEATURES}, "_class": r.processing_class if isinstance(r.processing_class, str) else None}
+             for r in d.itertuples()]
+    X = F.build(comps, vocab, processing=procs, temps=temps, temp_feature=spec.temp_feature)
     y = d.phase_class.to_numpy() if spec.kind == "classification" else d.value.to_numpy(float)
     groups = {"composition": d.comp_key.to_numpy(), "publication": d.doi.to_numpy(), "system": d.system.to_numpy()}
     return X, y, groups, d

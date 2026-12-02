@@ -7,7 +7,7 @@ from typing import Iterable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
-from ..data.processing import PROCESS_CLASSES
+from ..data.processing import PROC_FEATURES, PROCESS_CLASSES, coarse_from_features, user_processing
 from ..descriptors import DESCRIPTOR_NAMES, compute_matrix, element_space, to_matrix
 
 
@@ -18,6 +18,7 @@ def frac_name(el: str) -> str:
 def feature_names(vocab: Sequence[str], temp_feature: bool) -> list[str]:
     names = [frac_name(e) for e in vocab] + ["x_other"] + list(DESCRIPTOR_NAMES)
     names += [f"proc_{p}" for p in PROCESS_CLASSES]
+    names += list(PROC_FEATURES)
     if temp_feature:
         names.append("test_temp_C")
     return names
@@ -33,10 +34,13 @@ def build_from_matrix(C: np.ndarray, vocab: Sequence[str], processing: Sequence[
     desc = compute_matrix(C)
     for k in DESCRIPTOR_NAMES:
         X[k] = desc[k].to_numpy()
-    if processing is None or isinstance(processing, str):
+    if processing is None or isinstance(processing, (str, dict)):
         processing = [processing] * n
+    feats = [as_process_features(q) for q in processing]
     for p in PROCESS_CLASSES:
-        X[f"proc_{p}"] = np.array([1.0 if q == p else 0.0 for q in processing])
+        X[f"proc_{p}"] = np.array([1.0 if f["_class"] == p else 0.0 for f in feats])
+    for k in PROC_FEATURES:
+        X[k] = np.array([f[k] for f in feats], float)
     if temp_feature:
         if temps is None:
             temps = 25.0
@@ -51,3 +55,22 @@ def build(comps: Iterable[Mapping[str, float]], vocab: Sequence[str], processing
 
 def comps_from_json(series: Iterable[str]) -> list[dict]:
     return [json.loads(s) for s in series]
+
+
+_CACHE: dict = {}
+
+
+def as_process_features(q) -> dict:
+    """Accept a coarse class / preset string, a user processing dict, or an already-encoded feature dict."""
+    if isinstance(q, dict) and "p_melt" in q:
+        f = dict(q)
+        f.setdefault("_class", coarse_from_features(f))
+        return f
+    key = q if isinstance(q, str) or q is None else repr(sorted(q.items()))
+    if key not in _CACHE:
+        if q is None:
+            q = "as_cast"
+        d, coarse, _ = user_processing(q)
+        d["_class"] = coarse
+        _CACHE[key] = d
+    return _CACHE[key]

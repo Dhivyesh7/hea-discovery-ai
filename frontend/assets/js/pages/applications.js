@@ -1,7 +1,7 @@
 import { api } from "../api.js";
 import { h, fmt, pct, pageHead, panel, loading, errorBox, store, formulaNode, domainBadge } from "../ui.js";
 import { compositionEditor } from "../ptable.js";
-import { DEFAULT_ALLOY, settingsControls } from "./predictor.js";
+import { DEFAULT_ALLOY, settingsControls, processPayload } from "./predictor.js";
 
 const QLABEL = { ys_T: "Yield strength (tension)", uts_T: "UTS", elongation_T: "Elongation", hardness: "Hardness", density_rom: "Estimated density", tm_mean: "Mean melting point",
   specific_ys: "Specific yield strength", ys_C_800: "Compressive YS at 800 °C", ys_C_1000: "Compressive YS at 1000 °C", hhi_p: "Supply concentration (HHI)", p_FCC: "Probability of FCC", bio_composition: "Biomedical-element share" };
@@ -14,11 +14,11 @@ export async function render(main) {
   const btn = h("button", { class: "btn-primary", onClick: run }, "Assess applications");
   main.append(pageHead("Application suitability", "A transparent screening of where the alloy could be useful, what supports it, what rules it out and which tests are still missing."),
     h("div", { class: "split" }, h("div", { class: "stack" }, panel("Alloy", null, compositionEditor({ meta, state, onChange: () => store.set("alloy", state) })),
-      panel("Conditions", null, settingsControls(state, meta), h("div", { class: "row", style: { marginTop: "14px" } }, btn))), out));
+      panel("Processing history", null, settingsControls(state, meta), h("div", { class: "row", style: { marginTop: "14px" } }, btn))), out));
   async function run() {
     btn.disabled = true; out.replaceChildren(loading("Predicting properties and scoring applications…"));
     try {
-      const r = (await api.predict({ composition: state.comp, processing: state.processing, temperature_C: state.temp })).results[0];
+      const r = (await api.predict({ composition: state.comp, processing: processPayload(state.processing), temperature_C: state.temp })).results[0];
       store.set("alloy", state);
       out.replaceChildren(renderSuitability(r));
     } catch (e) { out.replaceChildren(errorBox(e)); }

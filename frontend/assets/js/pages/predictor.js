@@ -5,14 +5,82 @@ import { compositionEditor } from "../ptable.js";
 
 const PNAMES = { hardness: "HV", ys_T: "YS(T) MPa", ys_C: "YS(C) MPa", uts_T: "UTS MPa", elongation_T: "El. %", max_strength_C: "σmax(C) MPa", comp_strain_C: "ε(C) %" };
 
-export const DEFAULT_ALLOY = { comp: { Al: 10, Co: 22.5, Cr: 22.5, Fe: 22.5, Ni: 22.5 }, processing: "CAST", temp: 25 };
+export const DEFAULT_ALLOY = { comp: { Al: 10, Co: 22.5, Cr: 22.5, Fe: 22.5, Ni: 22.5 }, processing: { preset: "as_cast", route: "melt" }, temp: 25 };
+
+export const DEFAULT_PROCESS = { preset: "as_cast", route: "melt", homogenized: false, hom_T_C: 1200, hot_worked: false, cold_reduction_pct: 0,
+  annealed: false, anneal_T_C: 900, anneal_t_h: 1, aged: false, hip: false, cooling: "unspecified", grain_size_um: "" };
+
+export function normaliseProcess(p) {
+  if (!p || typeof p === "string") return { ...DEFAULT_PROCESS };
+  return { ...DEFAULT_PROCESS, ...p };
+}
+
+// What is sent to the API: drop empty optional numbers.
+export function processPayload(p) {
+  const out = { ...normaliseProcess(p) };
+  delete out.preset;
+  if (out.grain_size_um === "" || out.grain_size_um == null) delete out.grain_size_um; else out.grain_size_um = +out.grain_size_um;
+  return out;
+}
+
+export function processingEditor(state, meta) {
+  state.processing = normaliseProcess(state.processing);
+  const P = state.processing;
+  const box = h("div", { class: "stack proc" });
+  const presets = meta.processing_presets || {};
+  function draw() {
+    const preset = h("select", { "aria-label": "Starting point" }, h("option", { value: "custom" }, "Custom"),
+      Object.entries(presets).map(([k, v]) => h("option", { value: k, selected: P.preset === k || null }, v.label)));
+    preset.addEventListener("change", () => {
+      if (preset.value !== "custom") Object.assign(P, { ...DEFAULT_PROCESS, ...presets[preset.value], preset: preset.value });
+      delete P.label; draw();
+    });
+    const touch = () => { P.preset = "custom"; };
+    const chk = (key, label, ...extra) => {
+      const c = h("input", { type: "checkbox", checked: P[key] || null });
+      c.addEventListener("change", () => { P[key] = c.checked; touch(); draw(); });
+      return h("div", { class: "proc-row" }, h("label", { class: "check" }, c, label), P[key] ? extra : "");
+    };
+    const num = (key, unit, attrs = {}) => {
+      const i = h("input", { type: "number", value: P[key], "aria-label": `${key} ${unit}`, ...attrs });
+      i.addEventListener("change", () => { P[key] = i.value === "" ? "" : +i.value; touch(); });
+      return h("span", { class: "inline-num" }, i, h("span", { class: "small muted" }, unit));
+    };
+    const route = h("div", { class: "seg", role: "group", "aria-label": "Production route" },
+      [["melt", "Melt & cast"], ["powder", "Powder"], ["am", "Additive"], ["other", "Other"]].map(([k, l]) =>
+        h("button", { type: "button", "aria-pressed": P.route === k ? "true" : "false", onClick: () => { P.route = k; touch(); draw(); } }, l)));
+    const cool = h("select", { "aria-label": "Cooling" }, [["unspecified", "Not specified"], ["water", "Water quench"], ["oil", "Oil quench"], ["air", "Air cool"], ["furnace", "Furnace cool"]]
+      .map(([k, l]) => h("option", { value: k, selected: P.cooling === k || null }, l)));
+    cool.addEventListener("change", () => { P.cooling = cool.value; touch(); });
+    box.replaceChildren(
+      h("label", {}, "Start from a typical route", preset),
+      h("div", {}, h("div", { class: "small", style: { marginBottom: "4px" } }, "Production route"), route),
+      chk("homogenized", "Homogenised", "at", num("hom_T_C", "°C", { step: 25, min: 400, max: 2000 })),
+      chk("hot_worked", "Hot worked (rolled, forged or extruded)"),
+      h("div", { class: "proc-row" }, h("span", { class: "check" }, "Cold reduction"), num("cold_reduction_pct", "% (0 = none)", { step: 5, min: 0, max: 99 })),
+      chk("annealed", "Annealed / recrystallised", "at", num("anneal_T_C", "°C", { step: 25, min: 200, max: 1800 }), "for", num("anneal_t_h", "h", { step: 0.5, min: 0.01 })),
+      chk("aged", "Aged (precipitation heat treatment)"),
+      chk("hip", "Hot isostatic pressing (HIP)"),
+      h("div", { class: "field-row" }, h("label", {}, "Cooling after heat treatment", cool),
+        h("label", {}, "Grain size, if known (µm)", num("grain_size_um", "", { step: 1, min: 0.05, placeholder: "—" }))),
+      h("p", { class: "small muted", style: { margin: 0 } }, coverageNote(meta)));
+  }
+  draw();
+  return box;
+}
+
+function coverageNote(meta) {
+  const c = meta.processing_coverage;
+  if (!c) return "";
+  const pctTxt = (x) => `${Math.round(x * 100)}%`;
+  return `Route steps (homogenise, roll, anneal, age, HIP, quench) are model inputs, reported for ${pctTxt(c.detail)} of training records; grain size for ${pctTxt(c.grain)}. ` +
+    (c.anneal > 0.01 ? `Annealing temperature/time and cold reduction are reported for ${pctTxt(c.anneal)}.` : "Annealing temperature/time and cold-reduction values are recorded but not yet in the training data, so for now only the presence of each step affects predictions.");
+}
 
 export function settingsControls(state, meta) {
-  const proc = h("select", { "aria-label": "Processing route" }, meta.processing_classes.map((p) => h("option", { value: p, selected: p === state.processing || null }, processLabel(p))));
-  proc.addEventListener("change", () => (state.processing = proc.value));
   const temp = h("input", { type: "number", value: state.temp, step: 25, min: -196, max: 1600 });
   temp.addEventListener("change", () => (state.temp = +temp.value));
-  return h("div", { class: "field-row" }, h("label", {}, "Processing route", proc), h("label", {}, "Compression test temperature (°C)", temp));
+  return h("div", { class: "stack" }, processingEditor(state, meta), h("label", {}, "Compression test temperature (°C)", temp));
 }
 
 export function processLabel(p) {
@@ -29,7 +97,7 @@ export async function render(main) {
     h("div", { class: "split" },
       h("div", { class: "stack" },
         panel("Composition", null, compositionEditor({ meta, state, onChange: () => store.set("alloy", state) })),
-        panel("Conditions", "Tensile properties and hardness are room-temperature models; compressive yield strength also takes the test temperature.",
+        panel("Processing history", "How the alloy was made sets its microstructure. Tensile properties and hardness are predicted at room temperature; compressive yield strength also uses the test temperature.",
           settingsControls(state, meta), h("div", { class: "row", style: { marginTop: "14px" } }, runBtn))),
       out));
   async function run() {
@@ -39,7 +107,7 @@ export async function render(main) {
     runBtn.disabled = true;
     out.replaceChildren(loading("Predicting properties and computing explanations…"));
     try {
-      const res = await api.predict({ composition: state.comp, processing: state.processing, temperature_C: state.temp, explain: true });
+      const res = await api.predict({ composition: state.comp, processing: processPayload(state.processing), temperature_C: state.temp, explain: true });
       out.replaceChildren(renderResult(res.results[0], meta, state));
     } catch (e) { out.replaceChildren(errorBox(e)); }
     runBtn.disabled = false;
@@ -57,12 +125,12 @@ export function renderResult(r, meta, state) {
   });
   const head = h("div", { class: "result-head" },
     h("div", {}, formulaNode(r.composition), h("div", { class: "row small muted", style: { marginTop: "4px" } },
-      `${processLabel(r.processing)} · ${Object.keys(r.composition).length} elements`, domainBadge(r.overall_domain),
+      `${r.processing_label} · ${Object.keys(r.composition).length} elements`, domainBadge(r.overall_domain),
       r.measured.length ? evidence("experimental") : evidence("prediction"))),
     h("div", { class: "row no-print" },
       h("button", { onClick: () => addToCompare(r) }, "Add to comparison"),
       h("a", { class: "btn", href: "#/applications" }, "Application suitability"),
-      h("button", { onClick: async (e) => { e.target.disabled = true; try { download(`HEA_report_${r.comp_key}.pdf`, await api.report({ composition: r.composition, processing: r.processing, temperature_C: r.temperature_C })); } catch (err) { toast(err.message); } e.target.disabled = false; } }, "Download PDF report")));
+      h("button", { onClick: async (e) => { e.target.disabled = true; try { download(`HEA_report_${r.comp_key}.pdf`, await api.report({ composition: r.composition, processing: r.processing_spec, temperature_C: r.temperature_C })); } catch (err) { toast(err.message); } e.target.disabled = false; } }, "Download PDF report")));
   const warn = r.warnings.length ? h("div", { class: "callout" }, r.warnings.map((w) => h("div", {}, w))) : "";
   const measuredNote = r.measured.length
     ? h("div", { class: "callout info" }, `This exact composition has ${r.measured.length} published record(s). Triangles on the strips are measured values; bars are model predictions.`)

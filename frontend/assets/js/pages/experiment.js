@@ -1,13 +1,13 @@
 import { api } from "../api.js";
 import { h, refLink, fmt, pct, pageHead, panel, loading, errorBox, empty, store, formulaNode, evidence, download } from "../ui.js";
 import { periodicTable } from "../ptable.js";
-import { processLabel } from "./predictor.js";
 
 const OBJ = [["hardness", "Vickers hardness"], ["ys_T", "Yield strength (tension)"], ["uts_T", "Ultimate tensile strength"], ["elongation_T", "Tensile elongation"], ["ys_C", "Yield strength (compression)"]];
 
 export async function render(main) {
   const meta = await api.meta();
-  const st = store.get("experiment", { elements: ["Al", "Co", "Cr", "Fe", "Ni", "Ti", "Cu"], objective: "hardness", secondary: "", kappa: 1.5, processing: "CAST", n: 6 });
+  const st = store.get("experiment", { elements: ["Al", "Co", "Cr", "Fe", "Ni", "Ti", "Cu"], objective: "hardness", secondary: "", kappa: 1.5, processing: "as_cast", n: 6 });
+  if (!meta.processing_presets[st.processing]) st.processing = "as_cast";
   const out = h("div", {}, empty("Choose the elements your lab can use and the property to improve, then ask for recommendations."));
   const pt = periodicTable({ elements: meta.elements, selected: new Set(st.elements), compact: true, training: new Set(meta.training_elements), label: "Elements to explore",
     onToggle: (s) => { st.elements = st.elements.includes(s) ? st.elements.filter((e) => e !== s) : [...st.elements, s].slice(0, 12); pt.redraw(new Set(st.elements)); save(); } });
@@ -24,7 +24,7 @@ export async function render(main) {
       panel("Goal", null, h("div", { class: "stack" },
         h("div", { class: "field-row" }, h("label", {}, "Property to improve", sel(OBJ, st.objective, (v) => (st.objective = v))), h("label", {}, "Also consider", sel(OBJ, st.secondary, (v) => (st.secondary = v), h("option", { value: "" }, "nothing else")))),
         h("label", {}, "Exploration weight", kappa, kLabel),
-        h("label", {}, "Processing route", sel(meta.processing_classes.map((p) => [p, processLabel(p)]), st.processing, (v) => (st.processing = v))),
+        h("label", {}, "Processing route", sel(Object.entries(meta.processing_presets).map(([k, v]) => [k, v.label]), st.processing, (v) => (st.processing = v))),
         h("div", { class: "row" }, btn)))), out));
   async function run() {
     if (st.elements.length < 3) { out.replaceChildren(errorBox("Choose at least three elements.")); return; }

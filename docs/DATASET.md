@@ -8,6 +8,7 @@
 |---|---|---|---|
 | `mpea2020` | Borg et al., *Expanded dataset of mechanical properties and observed phases of multi-principal element alloys*, Sci. Data 7, 430 (2020), doi:10.1038/s41597-020-00768-9 — GitHub `CitrineInformatics/MPEA_dataset` (same data as Figshare 10.6084/m9.figshare.12642953) | Apache-2.0 | All 1,545 rows: composition, processing, microstructure, grain size, HV, YS, UTS / max. compressive strength, elongation / compressive strain, test type (T/C), test temperature, DOI, title, year. Includes the corrected Gorsse 2018 and Couzinié 2018 compilations. |
 | `ultera_amk` | ULTERA community contributions by A. M. Krajewski (Phases Research Lab, Penn State) — GitHub `amkrajewski/ultera-contribute-amkrajewski` | LGPL-3.0 | Rows with `Source = EXP` only. Includes Detor et al. 2022 (GE RHEA hardness/ductility), the Wang et al. 2023 hardness compilation, and many single-paper extractions (2024–2026). DFT files are skipped. |
+| `zenodo_23199438` | Debnath, Mishra & Mathew (2026), *Dataset for "Data-Driven Discovery, Processing Optimization, and Experimental Validation of Novel High-Entropy Alloys"*, doi:10.5281/zenodo.23199438 | CC BY 4.0 | Tensile YS and elongation with homogenisation temperature/time, cold-rolling reduction and annealing temperature/time, one DOI per row. Zenodo is not reachable from the automated build, so download `training_dataset_aggregated.csv` into `data/raw/zenodo_23199438/` and rerun `scripts/build_dataset.py --no-fetch`. |
 | `manual` | Your own lab results in `data/raw/manual/*.csv` (see `TEMPLATE.csv`) | yours | Same schema; an identifier such as `lab:2026-001` can stand in for a DOI. |
 
 Sources evaluated but not ingested (with reasons) are listed in `data/processed/evaluated_sources.json` and on the *Dataset & sources* page: COD'HEM, the full ULTERA database, the Iowa State Zenodo dataset, Mendeley HEA_database, the fracture-toughness dataset, X-Yield (computed, excluded by design), Materials Project and the NIST repository.
@@ -29,6 +30,24 @@ Sources evaluated but not ingested (with reasons) are listed in `data/processed/
 | `processing_raw`, `processing_class` | Original route code and the harmonised class CAST / ANNEAL / WROUGHT / POWDER / OTHER |
 | `microstructure_raw`, `phase_class` | Original phase label and FCC / BCC / FCC+BCC / IM-containing (or empty if ambiguous) |
 | `doi`, `title`, `year` | Original publication. Titles come from the MPEA dataset (Crossref-resolved); ULTERA-only DOIs have no title rather than a guessed one |
+
+## Processing-history representation (v2)
+
+Microstructure, and therefore properties, is set by the processing history. Every record is encoded as:
+
+| Feature | Meaning |
+|---|---|
+| `p_melt`, `p_powder`, `p_am`, `p_other` | production route: melting & casting (arc/induction), powder metallurgy (milling, SPS, CIP, sintering), additive manufacturing (LPBF/SLM, DED, LENS), other/unrecognised code |
+| `p_homogenized`, `p_hot_worked`, `p_cold_worked`, `p_deformed` | homogenisation; hot rolling/forging/extrusion; cold rolling/HPT/ECAP; any deformation (incl. coarse "WROUGHT") |
+| `p_annealed`, `p_aged`, `p_hip` | annealing/recrystallisation; ageing (precipitation treatment); hot isostatic pressing |
+| `p_quenched`, `p_slow_cooled` | water/oil quench; furnace cooling |
+| `p_detail_known` | 1 if a step-by-step route code was reported, 0 if only a coarse class was |
+| `p_grain_log10_um` (+`p_grain_known`) | grain size |
+| `p_cold_reduction_pct`, `p_anneal_T_C`, `p_anneal_t_log10_h`, `p_hom_T_C` (+ `*_known`) | numeric processing parameters where the source reports them |
+
+Unknown numbers are stored as −1 together with a `*_known` = 0 flag, so the models can tell "not reported" apart from zero. ULTERA route codes (e.g. `AAM+H+WQ+CR+A+WQ` = arc melted, homogenised, water quenched, cold rolled, annealed, water quenched) are parsed token by token in `hea/data/processing.py`. Unrecognised codes (e.g. `SD`) map to `p_other` rather than being guessed. The coarse five-class label is kept as well.
+
+Rationale from the literature: grain size and test temperature strongly change the tensile properties of CoCrFeMnNi (Otto et al., Acta Mater. 61, 5743 (2013), doi:10.1016/j.actamat.2013.06.018). Cold rolling followed by annealing at different temperatures moves alloys between partial recrystallisation, full recrystallisation and grain growth, with large strength changes (e.g. Al0.3CoCrFeNi, PMC8840145). Ageing and HIP add precipitation strengthening (doi:10.20517/microstructures.2023.65).
 
 ## Cleaning steps (in order)
 

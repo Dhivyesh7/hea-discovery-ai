@@ -43,7 +43,7 @@ class DesignProblem:
     max_frac: dict[str, float] = field(default_factory=dict)
     n_min: int = 4
     n_max: int = 6
-    processing: str = "CAST"
+    processing: object = "CAST"   # class, preset key or detailed processing dict
     temperature_C: float = 25.0
     pareto: tuple[str, str] = ("ys_T", "elongation_T")
     kappa: float = 1.0

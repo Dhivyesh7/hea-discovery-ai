@@ -91,6 +91,21 @@ def write_report(m: dict, imp: dict):
               f"{ph['vec_rule_baseline']['balanced_accuracy']:.3f}.", "",
               "Confusion matrix (rows = reported, columns = predicted; " + ", ".join(v["labels"]) + "):", "", "```"]
         L += ["  ".join(f"{x:5d}" for x in row) for row in v["confusion_matrix"]] + ["```"]
+    prev = MODELS / "previous" / "metrics_v1.json"
+    if prev.exists():
+        pm = json.loads(prev.read_text())
+        L += ["", "## Effect of the detailed processing-history inputs (v1 → v2)", "",
+              "v1 used five coarse processing classes; v2 adds route steps (homogenise, hot/cold work, anneal, age, HIP, quench), "
+              "grain size and numeric processing parameters where reported. Same nested, composition-grouped protocol.", "",
+              "| Property | v1 MAE | v2 MAE | v1 R² | v2 R² |", "|---|---|---|---|---|"]
+        for k, t in m["targets"].items():
+            if t["spec"]["kind"] != "regression" or k not in pm.get("targets", {}):
+                continue
+            a, b = pm["targets"][k]["validation"]["composition_grouped_nested"], t["validation"]["composition_grouped_nested"]
+            L.append(f"| {t['spec']['label']} | {f(a['mae'])} | {f(b['mae'])} | {f(a['r2'], 3)} | {f(b['r2'], 3)} |")
+        if "phase" in pm.get("targets", {}) and "phase" in m["targets"]:
+            a, b = pm["targets"]["phase"]["validation"]["composition_grouped_nested"], m["targets"]["phase"]["validation"]["composition_grouped_nested"]
+            L.append(f"| Phase (balanced accuracy) | {a['balanced_accuracy']:.3f} | {b['balanced_accuracy']:.3f} | | |")
     L += ["", "## Is ~95 % reliability achieved?", "",
           "No - not for point predictions, and no such claim is made. What *is* achieved:", "",
           "* The conformal prediction intervals are **calibrated**: on held-out alloy groups the 95 % interval contains the measured value about 95 % of the time (table above). "

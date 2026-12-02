@@ -2,7 +2,7 @@ import { api } from "../api.js";
 import { h, fmt, pct, pageHead, panel, loading, errorBox, empty, store, formulaText, domainBadge, download, PROP_ORDER } from "../ui.js";
 import { radar, groupedBars, PHASE_COLORS } from "../charts.js";
 import { parseFormula } from "../ptable.js";
-import { settingsControls, DEFAULT_ALLOY } from "./predictor.js";
+import { settingsControls, DEFAULT_ALLOY, processPayload } from "./predictor.js";
 
 const SERIES = ["#2f5e9e", "#a5612f", "#6a3f96", "#c8a13a", "#3f7f74", "#9a3b4f"];
 
@@ -27,12 +27,12 @@ export async function render(main) {
   sync();
   main.append(pageHead("Compare alloys", "Put up to six compositions side by side under the same processing assumption."),
     h("div", { class: "split" }, h("div", { class: "stack" }, panel("Alloys", "Add from the predictor or by formula.", listBox, h("div", { class: "row", style: { marginTop: "10px" } }, input, h("button", { onClick: add }, "Add"))),
-      panel("Conditions", null, settingsControls(state, meta), h("div", { class: "row", style: { marginTop: "14px" } }, btn))), out));
+      panel("Processing history", null, settingsControls(state, meta), h("div", { class: "row", style: { marginTop: "14px" } }, btn))), out));
   async function run() {
     if (list.length < 2) { out.replaceChildren(empty("Add at least two alloys to compare.")); return; }
     btn.disabled = true; out.replaceChildren(loading("Predicting all alloys…"));
     try {
-      const res = await api.predict({ compositions: list.map((a) => a.comp), processing: state.processing, temperature_C: state.temp });
+      const res = await api.predict({ compositions: list.map((a) => a.comp), processing: processPayload(state.processing), temperature_C: state.temp });
       out.replaceChildren(view(res.results));
     } catch (e) { out.replaceChildren(errorBox(e)); }
     btn.disabled = false;

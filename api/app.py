@@ -23,7 +23,7 @@ from starlette.staticfiles import StaticFiles
 
 from hea import __version__
 from hea.composition import CompositionError
-from hea.data.processing import PHASE_CLASSES, PROCESS_CLASSES
+from hea.data.processing import PHASE_CLASSES, PROCESS_CLASSES, PROCESS_PRESETS, user_processing
 from hea.data.sources import ELEMENT_DATA_CITATIONS, SOURCES
 from hea.descriptors import DESCRIPTOR_INFO, element_space
 from hea.elements import periodic_layout
@@ -66,11 +66,13 @@ async def body(request: Request) -> dict:
 
 
 def _proc(v):
+    """Processing: a coarse class ('CAST'), a preset key ('cr_annealed') or a detailed dict (see hea/data/processing.py)."""
     if v in (None, "", "unspecified"):
-        return None
-    v = str(v).upper()
-    if v not in PROCESS_CLASSES:
-        raise HTTPException(422, f"processing must be one of {PROCESS_CLASSES}")
+        return "as_cast"
+    try:
+        user_processing(v)
+    except (ValueError, TypeError) as e:
+        raise HTTPException(422, f"Invalid processing: {e}")
     return v
 
 
@@ -90,6 +92,12 @@ async def health(request):
     return ok({"status": "ok", "version": __version__, "models": list(P.bundles)})
 
 
+def _coverage(meas):
+    m = meas[meas.property != "phase"]
+    return {"detail": float(m.p_detail_known.mean()), "grain": float(m.p_grain_known.mean()),
+            "anneal": float(m.p_anneal_known.mean()), "cold_reduction": float(m.p_cr_known.mean())}
+
+
 async def meta(request):
     P = get_predictor()
     m = P.metrics.get("targets", {})
@@ -104,6 +112,8 @@ async def meta(request):
     return ok({
         "version": __version__, "elements": periodic_layout(), "featurisable": element_space(), "vocab": P.vocab,
         "targets": targets, "processing_classes": PROCESS_CLASSES, "phase_classes": PHASE_CLASSES,
+        "processing_presets": {k: v for k, v in PROCESS_PRESETS.items()},
+        "processing_coverage": _coverage(P.meas),
         "applications": [{"key": a.key, "name": a.name, "icon": a.icon, "summary": a.summary} for a in SU.APPLICATIONS],
         "descriptors": {k: {"label": v[0], "unit": v[1], "note": v[2]} for k, v in DESCRIPTOR_INFO.items()},
         "training_elements": sorted({e for b in P.bundles.values() for e, f in zip(element_space(), b["domain"].present) if f}),
@@ -200,7 +210,12 @@ async def dataset_stats(request):
 
 async def model_metrics(request):
     P = get_predictor()
-    return ok(P.metrics)
+    out = dict(P.metrics)
+    prev = MODELS / "previous" / "metrics_v1.json"
+    if prev.exists():
+        pm = json.loads(prev.read_text())
+        out["previous"] = {k: v["validation"]["composition_grouped_nested"] for k, v in pm.get("targets", {}).items()}
+    return ok(out)
 
 
 async def model_oof(request):

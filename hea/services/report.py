@@ -108,7 +108,7 @@ def build_pdf(pred: dict, suit: dict | None, metrics: dict | None = None) -> byt
     E = []
     E.append(Paragraph("HEA DISCOVERY AI", ParagraphStyle("brand", fontName=BOLD, fontSize=8, textColor=ACCENT)))
     E.append(Paragraph(f"Alloy report: {pred['formula']}", s["H"]))
-    E.append(Paragraph(f"Generated {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC} · processing class: {pred['processing'] or 'unspecified'} · "
+    E.append(Paragraph(f"Generated {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC} · processing: {pred.get('processing_label') or pred['processing']} · "
                        f"compression-test temperature: {pred['temperature_C']:g} °C · applicability: <b>{pred['overall_domain']}</b>", s["Sm"]))
     E.append(Spacer(1, 4))
     E.append(Paragraph("<b>Important:</b> values below are machine-learning predictions unless explicitly marked as published "

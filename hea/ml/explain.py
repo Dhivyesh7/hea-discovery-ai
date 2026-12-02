@@ -22,7 +22,11 @@ def player_groups(feature_names: list[str], x_row: np.ndarray) -> list[tuple[str
     groups: list[tuple[str, list[int]]] = []
     other: list[int] = []
     proc: list[int] = []
+    pgroups: dict[str, list[int]] = {}
     for j, f in enumerate(feature_names):
+        if f.startswith("p_"):
+            pgroups.setdefault(_proc_group(f), []).append(j)
+            continue
         if f.startswith("x_") and f != "x_other":
             if x_row[j] > 0:
                 groups.append((f"{f[2:]} content", [j]))
@@ -40,9 +44,28 @@ def player_groups(feature_names: list[str], x_row: np.ndarray) -> list[tuple[str
             groups.append((f, [j]))
     if other:
         groups.append(("Elements not in this alloy", other))
-    if proc:
-        groups.append(("Processing route", proc))
+    route = proc + pgroups.pop("Production route", [])
+    if route:
+        groups.append(("Production route", route))
+    for name, idx in pgroups.items():
+        groups.append((name, idx))
     return groups
+
+
+def _proc_group(f: str) -> str:
+    if f.startswith("p_grain"):
+        return "Grain size"
+    if f in ("p_hot_worked", "p_cold_worked", "p_deformed", "p_cold_reduction_pct", "p_cr_known"):
+        return "Hot/cold working"
+    if f in ("p_homogenized", "p_hom_T_C", "p_hom_known"):
+        return "Homogenisation"
+    if f in ("p_annealed", "p_anneal_T_C", "p_anneal_t_log10_h", "p_anneal_known"):
+        return "Annealing"
+    if f in ("p_aged", "p_hip"):
+        return "Ageing / HIP"
+    if f in ("p_quenched", "p_slow_cooled"):
+        return "Cooling rate"
+    return "Production route"
 
 
 def permutation_shap(predict, x: np.ndarray, background: np.ndarray, groups: list[list[int]], n_perm: int = 24,

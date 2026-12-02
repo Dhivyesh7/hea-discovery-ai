@@ -29,7 +29,7 @@ import pandas as pd
 from ..composition import CompositionError, comp_key, normalize, system_key
 from ..descriptors import element_space
 from ..paths import PROCESSED, RAW
-from .processing import classify_phase, classify_processing
+from .processing import PROC_FEATURES, classify_phase, classify_processing, route_features
 
 HV_PER_PA = 1.0 / 9.80665e6
 
@@ -206,14 +206,56 @@ def load_manual(root: Path) -> list[dict]:
                 "property": prop, "test_mode": r.get("test_mode", "").strip().upper(),
                 "test_temp_C": (None if prop == "phase" else (25.0 if t is None else t)), "temp_assumed": t is None and prop != "phase",
                 "value": None if prop == "phase" else _f(r.get("value")),
+                "grain_size_um_manual": _f(r.get("grain_size_um")), "cold_reduction_pct": _f(r.get("cold_reduction_pct")),
+                "anneal_T_C": _f(r.get("anneal_T_C")), "anneal_t_h": _f(r.get("anneal_t_h")), "hom_T_C": _f(r.get("hom_T_C")),
             })
+    return out
+
+
+# --------------------------------------------------------------------------- Zenodo 10.5281/zenodo.23199438
+def load_debnath2026(root: Path, log: dict) -> list[dict]:
+    """Debnath, Mishra, Mathew (2026) tensile dataset with processing parameters (CC BY 4.0).
+
+    Columns documented on the record: 15 element fractions, Hom_Temp(K), Hom_Time(h), CR(%), Anneal_Temp(K),
+    Anneal_Time(h), YS(Mpa), El(%), composition, doi, url. Download training_dataset_aggregated.csv into
+    data/raw/zenodo_23199438/. Rows are tensile tests at room temperature after the stated processing.
+    """
+    out = []
+    if not root.exists():
+        return out
+    for path in sorted(root.glob("*.csv")):
+        df = pd.read_csv(path)
+        cols = {c.lower().replace(" ", ""): c for c in df.columns}
+        g = lambda r, key: r[cols[key]] if key in cols else None  # noqa: E731
+        els = [c for c in df.columns if c in ("Al", "Co", "Cr", "Cu", "Fe", "Hf", "Mn", "Mo", "Nb", "Ni", "Ta", "Ti", "V", "W", "Zr")]
+        for k, r in df.iterrows():
+            comp = {e: float(r[e]) for e in els if pd.notna(r[e]) and float(r[e]) > 0}
+            if not comp:
+                continue
+            formula = "".join(f"{e}{v:g}" for e, v in comp.items())
+            hom_K, ann_K, cr = _f(g(r, "hom_temp(k)")), _f(g(r, "anneal_temp(k)")), _f(g(r, "cr(%)"))
+            base = {
+                "source": "zenodo_23199438", "source_file": path.name, "source_row": int(k), "formula_raw": formula,
+                "processing_raw": None, "microstructure_raw": None, "grain_size_um": None,
+                "doi": norm_doi(g(r, "doi")), "title": "", "year": None, "test_mode": "T", "test_temp_C": 25.0, "temp_assumed": True,
+                "hom_T_C": None if not hom_K else hom_K - 273.15, "anneal_T_C": None if not ann_K else ann_K - 273.15,
+                "anneal_t_h": _f(g(r, "anneal_time(h)")), "cold_reduction_pct": cr,
+                "coarse_hint": "WROUGHT" if (cr or 0) > 0 else ("ANNEAL" if (hom_K or ann_K) else "CAST"),
+            }
+            ys, el = _f(g(r, "ys(mpa)")), _f(g(r, "el(%)"))
+            if ys is not None:
+                out.append({**base, "property": "ys", "value": ys})
+            if el is not None:
+                out.append({**base, "property": "elongation", "value": el})
+    log["zenodo_23199438_rows"] = len(out)
     return out
 
 
 # --------------------------------------------------------------------------- assembly
 def build(raw: Path = RAW, out_dir: Path = PROCESSED) -> pd.DataFrame:
     log: dict = {"steps": []}
-    recs = load_mpea(raw / "mpea2020") + load_ultera(raw / "ultera_amk", log) + load_manual(raw / "manual")
+    recs = (load_mpea(raw / "mpea2020") + load_ultera(raw / "ultera_amk", log) + load_manual(raw / "manual")
+            + load_debnath2026(raw / "zenodo_23199438", log))
     df = pd.DataFrame(recs)
     log["steps"].append({"step": "loaded", "rows": len(df), "by_source": df.source.value_counts().to_dict()})
 
@@ -244,7 +286,14 @@ def build(raw: Path = RAW, out_dir: Path = PROCESSED) -> pd.DataFrame:
     df = df[df.doi.str.len() > 0]
     log["steps"].append({"step": "dropped rows without DOI", "rows": len(df)})
 
-    df["processing_class"] = [classify_processing(p) for p in df.processing_raw]
+    for c in ("grain_size_um_manual", "cold_reduction_pct", "anneal_T_C", "anneal_t_h", "hom_T_C", "coarse_hint"):
+        if c not in df.columns:
+            df[c] = None
+    df["grain_size_um"] = df["grain_size_um"].where(df["grain_size_um"].notna(), df["grain_size_um_manual"])
+    df["processing_class"] = [classify_processing(p) if p else h for p, h in zip(df.processing_raw, df.coarse_hint)]
+    feats = [route_features(r.processing_raw, r.processing_class, r.grain_size_um, r.cold_reduction_pct, r.anneal_T_C,
+                            r.anneal_t_h, r.hom_T_C) for r in df.itertuples()]
+    df = pd.concat([df.reset_index(drop=True), pd.DataFrame(feats)], axis=1)
     df["phase_class"] = [classify_phase(p) for p in df.microstructure_raw]
     df["unit"] = df.property.map(UNITS)
 
@@ -259,7 +308,7 @@ def build(raw: Path = RAW, out_dir: Path = PROCESSED) -> pd.DataFrame:
     log["steps"].append({"step": "plausibility ranges", "rows": len(df), "n_rejected": len(rejected), "rejected": rejected[:100]})
 
     # duplicate removal: same property/mode/alloy/paper/temperature/process with values within 2 %
-    df = df.assign(_prio=df.source.map({"mpea2020": 0, "ultera_amk": 1, "manual": 2}),
+    df = df.assign(_prio=df.source.map({"mpea2020": 0, "ultera_amk": 1, "zenodo_23199438": 2, "manual": 3}),
                    _t=df.test_temp_C.fillna(-999).round(-1))
     df = df.sort_values(["_prio", "source_row"]).reset_index(drop=True)
     keep = np.ones(len(df), bool)
@@ -301,7 +350,8 @@ def build(raw: Path = RAW, out_dir: Path = PROCESSED) -> pd.DataFrame:
     df.insert(0, "record_id", [f"R{i:05d}" for i in range(len(df))])
     cols = ["record_id", "source", "source_file", "source_row", "formula_raw", "composition_json", "comp_key", "system",
             "n_elements", "property", "test_mode", "test_temp_C", "temp_assumed", "value", "unit", "processing_raw",
-            "processing_class", "microstructure_raw", "phase_class", "grain_size_um", "doi", "ref_is_doi", "title", "year"]
+            "processing_class", "microstructure_raw", "phase_class", "grain_size_um", "cold_reduction_pct", "anneal_T_C", "anneal_t_h", "hom_T_C", "doi", "ref_is_doi",
+            "title", "year"] + PROC_FEATURES
     df = df[cols]
     out_dir.mkdir(parents=True, exist_ok=True)
     df.to_csv(out_dir / "measurements.csv", index=False)

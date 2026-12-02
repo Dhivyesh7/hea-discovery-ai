@@ -1,4 +1,4 @@
-formula,property,test_mode,test_temp_C,value,processing,microstructure,doi,title,year
-Al0.3CoCrFeNi,hardness,,25,180,AAM+H,FCC,lab:2026-001,Internal lab notebook entry,2026
-Al0.3CoCrFeNi,ys,T,25,250,AAM+H+CR+A,,lab:2026-001,Internal lab notebook entry,2026
-Al0.3CoCrFeNi,phase,,,,AAM+H,FCC,lab:2026-001,Internal lab notebook entry,2026
+formula,property,test_mode,test_temp_C,value,processing,microstructure,doi,title,year,grain_size_um,cold_reduction_pct,anneal_T_C,anneal_t_h,hom_T_C
+Al0.3CoCrFeNi,hardness,,25,180,AAM+H,FCC,lab:2026-001,Internal lab notebook entry,2026,,,,,1200
+Al0.3CoCrFeNi,ys,T,25,250,AAM+H+CR+A+WQ,,lab:2026-001,Internal lab notebook entry,2026,35,70,900,1,1200
+Al0.3CoCrFeNi,phase,,,,AAM+H,FCC,lab:2026-001,Internal lab notebook entry,2026,,,,,1200

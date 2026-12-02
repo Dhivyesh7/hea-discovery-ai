@@ -3,7 +3,7 @@
 
 A research platform for high-entropy / multi-principal-element alloys (HEAs/MPEAs). It learns from curated published experiments to:
 
-* **predict** hardness, tensile yield strength, UTS, elongation, compressive yield strength (vs. temperature) and phase class, each with a calibrated uncertainty interval and an applicability-domain check;
+* **predict** hardness, tensile yield strength, UTS, elongation, compressive yield strength (vs. temperature) and phase class from composition **and processing history** (route, homogenisation, hot/cold work and reduction, annealing temperature/time, ageing, HIP, cooling, grain size), each with a calibrated uncertainty interval and an applicability-domain check;
 * **explain** every prediction with SHAP and show the published measurements of the same or similar alloys, with DOIs;
 * **screen applications** transparently (aerospace, automotive, high-temperature, wear, energy, marine, cryogenic, biomedical), listing the evidence that is still missing;
 * **design alloys inversely** from property requirements with an uncertainty-aware NSGA-II and a Pareto frontier;
@@ -16,16 +16,16 @@ Every value in the interface is labelled as a *published measurement*, an *ML pr
 
 ## Results at a glance
 
-Nested cross-validation on **unseen alloys** (folds grouped by composition; hyper-parameters tuned only on training folds). Full tables are in [`docs/MODEL_REPORT.md`](docs/MODEL_REPORT.md), which `scripts/postprocess_models.py` regenerates.
+Nested cross-validation on **unseen alloys** (folds grouped by composition; hyper-parameters tuned only on training folds). v1 = five coarse processing classes; v2 (current) adds the detailed processing history. Full tables are in [`docs/MODEL_REPORT.md`](docs/MODEL_REPORT.md), which `scripts/postprocess_models.py` regenerates.
 
 | Property | Data (records / alloys / papers) | Model | R² | MAE |
 |---|---|---|---|---|
-| Vickers hardness | 1774 / 1252 / 282 | Extra Trees | 0.84 | 60 HV |
-| Yield strength, compression (−196…1600 °C) | 1384 / 626 / 205 | Extra Trees | 0.77 | 171 MPa |
-| Yield strength, tension (RT) | 485 / 240 / 131 | Extra Trees | 0.42 | 189 MPa |
-| UTS (RT) | 454 / 235 / 128 | Extra Trees | 0.31 | 189 MPa |
-| Elongation (RT) | 487 / 236 / 128 | Extra Trees | 0.29 | 14 % |
-| Phase (FCC / BCC / FCC+BCC / IM) | 2116 / 1657 / 467 | Random Forest | balanced acc. 0.80 (VEC rule: 0.60) | – |
+| Vickers hardness | 1774 / 1252 / 282 | Extra Trees | 0.84 | 59 HV |
+| Yield strength, compression (−196…1600 °C) | 1384 / 626 / 205 | Extra Trees | 0.77 | 173 MPa |
+| Yield strength, tension (RT) | 485 / 240 / 131 | Extra Trees | 0.52 (v1: 0.42) | 164 MPa (v1: 189) |
+| UTS (RT) | 454 / 235 / 128 | Extra Trees | 0.44 (v1: 0.31) | 166 MPa (v1: 189) |
+| Elongation (RT) | 487 / 236 / 128 | Extra Trees | 0.35 (v1: 0.29) | 13 % (v1: 14) |
+| Phase (FCC / BCC / FCC+BCC / IM) | 2116 / 1657 / 467 | Extra Trees | balanced acc. 0.81 (VEC rule: 0.60) | – |
 
 **About the 95 % goal.** Repeated measurements of the *same* alloy with the *same* processing class already scatter by 47 HV (hardness) and 166 MPa (tensile YS) on average, comparable to the model errors, so the literature data themselves cap achievable accuracy at this level of processing detail. Point predictions do not reach 95 % reliability, and the project does not claim they do. The conformal prediction intervals *are* calibrated: on held-out alloys the 90 % and 95 % intervals contain the measured value at close to the stated rates. Tensile properties are limited by information the literature data do not capture (grain size, thermomechanical history, defects). Independent experimental validation has not been performed; the Next-experiment page is designed to plan it.
 
@@ -61,6 +61,8 @@ python scripts/train_models.py --fast    # nested grouped CV for 5-6 learners x 
                                          # also writes models/global_importance.json and docs/MODEL_REPORT.md
 python -m pytest -q
 ```
+
+To add the Zenodo processing-parameter dataset (doi:10.5281/zenodo.23199438, CC BY 4.0), download `training_dataset_aggregated.csv` into `data/raw/zenodo_23199438/`, then run `python scripts/build_dataset.py --no-fetch` and retrain.
 
 To add your own lab results, copy `data/raw/manual/TEMPLATE.csv` to a new CSV in the same folder, fill it in, then rerun the two scripts.
 

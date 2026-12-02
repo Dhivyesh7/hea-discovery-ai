@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from ..composition import comp_key, pretty, validate_user_composition
+from ..data.processing import user_processing
 from ..descriptors import DESCRIPTOR_INFO, compute_matrix, thermo_rules, to_matrix
 from ..ml import dataset as DS
 from ..ml import explain as EX
@@ -50,6 +51,7 @@ class Predictor:
         self._train = {}
         for k, b in self.bundles.items():
             X, y, groups, d = DS.xy(b["spec"], self.vocab)
+            X = X[b["feature_names"]]
             rng = np.random.default_rng(0)
             bg_idx = rng.choice(len(X), size=min(48, len(X)), replace=False)
             self._train[k] = {"X": X, "y": y, "d": d, "background": X.iloc[bg_idx].reset_index(drop=True)}
@@ -69,7 +71,7 @@ class Predictor:
             tf = spec.temp_feature
             if tf not in cache:
                 cache[tf] = build_from_matrix(C, self.vocab, processing, temperature_C, tf)
-            X = cache[tf]
+            X = cache[tf][b["feature_names"]]   # bundles keep their own feature list (older models stay usable)
             if spec.kind == "classification":
                 proba = b["model"].predict_proba(X)
                 full = np.zeros((len(X), len(spec.classes)))
@@ -99,6 +101,16 @@ class Predictor:
             fr_list.append(fr)
             warn_list.append(w)
         C = to_matrix(fr_list)
+        pfeat, proc_class, proc_label = user_processing(processing if processing is not None else "as_cast")
+        proc_warn = []
+        if pfeat["p_cold_worked"] and not pfeat["p_annealed"]:
+            proc_warn.append("Few tensile tests of cold-worked, un-annealed material are in the data: strength is probably "
+                             "underestimated and ductility overestimated for this state.")
+        if pfeat["p_anneal_known"] or pfeat["p_cr_known"] or pfeat["p_hom_known"]:
+            cov = self.meas[self.meas.property != "phase"]
+            if cov.p_anneal_known.mean() < 0.01:
+                proc_warn.append("Annealing temperature/time and cold-reduction values are recorded with your input, but the current "
+                                 "training data do not report them, so only the presence of each step affects the predictions.")
         raw = self.predict_matrix(C, processing, temperature_C)
         desc = compute_matrix(C)
         results = []
@@ -123,7 +135,7 @@ class Predictor:
                     "trust": trust, "evidence": "prediction", "algorithm": b["algorithm"],
                     "conditions": ("Room temperature" if spec.rt_only else f"Test temperature {temperature_C:g} °C")
                                   + (f", {spec.test_mode == 'T' and 'tension' or 'compression'}" if spec.test_mode else "")
-                                  + f", processing: {processing or 'unspecified'}",
+                                  + f", processing: {proc_label}",
                 }
             phase = None
             if "phase" in raw:
@@ -136,8 +148,9 @@ class Predictor:
             d = desc.iloc[n].to_dict()
             item = {
                 "composition": {k: round(v * 100, 3) for k, v in fr.items()},
-                "formula": pretty(fr), "comp_key": comp_key(fr), "warnings": warn_list[n],
-                "processing": processing, "temperature_C": temperature_C,
+                "formula": pretty(fr), "comp_key": comp_key(fr), "warnings": warn_list[n] + proc_warn,
+                "processing": proc_class, "processing_label": proc_label, "processing_spec": processing,
+                "temperature_C": temperature_C,
                 "properties": props, "phase": phase,
                 "descriptors": {k: {"value": float(v), "label": DESCRIPTOR_INFO[k][0], "unit": DESCRIPTOR_INFO[k][1]} for k, v in d.items()},
                 "empirical_rules": thermo_rules(d),
@@ -185,7 +198,7 @@ class Predictor:
             if b is None:
                 continue
             spec = b["spec"]
-            X = build_from_matrix(C1, self.vocab, processing, temperature_C, spec.temp_feature)
+            X = build_from_matrix(C1, self.vocab, processing, temperature_C, spec.temp_feature)[b["feature_names"]]
             inv = (lambda z, s=spec: DS.inverse(s, z)) if spec.transform != "none" else None
             out[k] = EX.explain(b["model"], b["feature_names"], X, self._train[k]["background"], inverse=inv)
         return out
