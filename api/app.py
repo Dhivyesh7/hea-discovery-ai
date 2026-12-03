@@ -21,6 +21,7 @@ from starlette.responses import FileResponse, JSONResponse, Response
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from hea import calphad as CAL
 from hea import __version__
 from hea.composition import CompositionError
 from hea.data.processing import PHASE_CLASSES, PROCESS_CLASSES, PROCESS_PRESETS, user_processing
@@ -114,6 +115,7 @@ async def meta(request):
         "targets": targets, "processing_classes": PROCESS_CLASSES, "phase_classes": PHASE_CLASSES,
         "processing_presets": {k: v for k, v in PROCESS_PRESETS.items()},
         "processing_coverage": _coverage(P.meas),
+        "calphad": CAL.status(),
         "applications": [{"key": a.key, "name": a.name, "icon": a.icon, "summary": a.summary} for a in SU.APPLICATIONS],
         "descriptors": {k: {"label": v[0], "unit": v[1], "note": v[2]} for k, v in DESCRIPTOR_INFO.items()},
         "training_elements": sorted({e for b in P.bundles.values() for e, f in zip(element_space(), b["domain"].present) if f}),
@@ -218,6 +220,12 @@ async def model_metrics(request):
     bt = MODELS / "blind_test.json"
     if bt.exists():
         out["blind_test"] = json.loads(bt.read_text())
+    cd = CAL.TDB_PATH.parent
+    if (cd / "ab_test_summary.csv").exists():
+        rd = lambda f: json.loads(pd.read_csv(cd / f).to_json(orient="records"))
+        out["calphad"] = {"status": CAL.status(), "validation": rd("validation_vs_measured.csv"),
+                          "confusion": rd("validation_confusion.csv"), "benchmark": rd("benchmark_alloys.csv"),
+                          "ab_test": rd("ab_test_summary.csv")}
     ext = MODELS / "external_validation.json"
     if ext.exists():
         out["external"] = {k: v for k, v in json.loads(ext.read_text()).items() if k != "alloys"}

@@ -12,6 +12,7 @@ import pandas as pd
 
 from ..composition import comp_key, pretty, validate_user_composition
 from ..data.processing import user_processing
+from .. import calphad as CAL
 from .. import physics as PHYS
 from ..descriptors import DESCRIPTOR_INFO, compute_matrix, thermo_rules, to_matrix
 from ..ml import dataset as DS
@@ -58,21 +59,45 @@ class Predictor:
             self._train[k] = {"X": X, "y": y, "d": d, "background": X.iloc[bg_idx].reset_index(drop=True)}
 
     # ------------------------------------------------------------------ vectorised core
+    @staticmethod
+    def _uses_calphad(b: dict) -> bool:
+        return any(f in CAL.FEATURES for f in b["feature_names"])
+
+    @staticmethod
+    def _regress(spec, model, sigma_model, calibration, X, with_sigma: bool) -> dict:
+        zt = model.predict(X)
+        r = {"mean": DS.inverse(spec, zt), "mean_t": zt}
+        if with_sigma:
+            sig = U.tree_std(sigma_model, X.to_numpy(float))
+            r["sigma_t"] = sig
+            for lvl in U.LEVELS:
+                lo, hi = U.interval(zt, sig, calibration, lvl)
+                lo_v, hi_v = DS.inverse(spec, lo), DS.inverse(spec, hi)
+                r[f"lo{int(lvl * 100)}"] = np.clip(lo_v, 0, None)
+                r[f"hi{int(lvl * 100)}"] = np.minimum(hi_v, 100.0) if spec.prop == "elongation" else hi_v
+        return r
+
     def predict_matrix(self, C: np.ndarray, processing: str | None = "CAST", temperature_C: float = 25.0,
-                       targets: Sequence[str] | None = None, with_sigma: bool = True) -> dict:
-        """Fast batch prediction for many compositions (used by inverse design)."""
+                       targets: Sequence[str] | None = None, with_sigma: bool = True, calphad_live: bool = False) -> dict:
+        """Fast batch prediction for many compositions (used by inverse design).
+
+        Models that use CALPHAD inputs take pre-computed values (or live pycalphad results when calphad_live=True and
+        pycalphad is installed). Rows whose CALPHAD values are unavailable are predicted with the bundle's fallback
+        model trained without them; r["calphad_used"] records which rows used CALPHAD."""
         out = {}
         targets = targets or [k for k in self.bundles]
-        cache: dict[bool, pd.DataFrame] = {}
+        cache: dict[tuple, pd.DataFrame] = {}
         for k in targets:
             b = self.bundles.get(k)
             if b is None:
                 continue
             spec = b["spec"]
-            tf = spec.temp_feature
-            if tf not in cache:
-                cache[tf] = build_from_matrix(C, self.vocab, processing, temperature_C, tf)
-            X = cache[tf][b["feature_names"]]   # bundles keep their own feature list (older models stay usable)
+            tf, uc = spec.temp_feature, self._uses_calphad(b)
+            key = (tf, uc)
+            if key not in cache:
+                cache[key] = build_from_matrix(C, self.vocab, processing, temperature_C, tf, calphad=uc, calphad_live=calphad_live)
+            Xall = cache[key]
+            X = Xall[b["feature_names"]]   # bundles keep their own feature list (older models stay usable)
             if spec.kind == "classification":
                 proba = b["model"].predict_proba(X)
                 full = np.zeros((len(X), len(spec.classes)))
@@ -80,16 +105,18 @@ class Predictor:
                     full[:, list(spec.classes).index(c)] = proba[:, j]
                 out[k] = {"proba": full, "classes": list(spec.classes)}
                 continue
-            zt = b["model"].predict(X)
-            r = {"mean": DS.inverse(spec, zt), "mean_t": zt}
-            if with_sigma:
-                sig = U.tree_std(b["sigma_model"], X.to_numpy(float))
-                r["sigma_t"] = sig
-                for lvl in U.LEVELS:
-                    lo, hi = U.interval(zt, sig, b["calibration"], lvl)
-                    lo_v, hi_v = DS.inverse(spec, lo), DS.inverse(spec, hi)
-                    r[f"lo{int(lvl * 100)}"] = np.clip(lo_v, 0, None)
-                    r[f"hi{int(lvl * 100)}"] = np.minimum(hi_v, 100.0) if spec.prop == "elongation" else hi_v
+            r = self._regress(spec, b["model"], b.get("sigma_model"), b.get("calibration"), X, with_sigma)
+            used = np.zeros(len(X), bool)
+            if uc:
+                miss = np.asarray(Xall.attrs.get("calphad_missing", np.zeros(len(X), bool)))
+                used = ~miss
+                fb = b.get("fallback")
+                if fb is not None and miss.any():
+                    rf = self._regress(spec, fb["model"], fb["sigma_model"], fb["calibration"], X.loc[miss, fb["feature_names"]], with_sigma)
+                    for name, arr in rf.items():
+                        r[name] = np.array(r[name], float)
+                        r[name][miss] = arr
+            r["calphad_used"] = used
             out[k] = r
         return out
 
@@ -112,7 +139,7 @@ class Predictor:
             if cov.p_anneal_known.mean() < 0.01:
                 proc_warn.append("Annealing temperature/time and cold-reduction values are recorded with your input, but the current "
                                  "training data do not report them, so only the presence of each step affects the predictions.")
-        raw = self.predict_matrix(C, processing, temperature_C)
+        raw = self.predict_matrix(C, processing, temperature_C, calphad_live=True)
         desc = compute_matrix(C)
         grain = (10 ** pfeat["p_grain_log10_um"]) if pfeat["p_grain_known"] else 0.0
         phys_rt = PHYS.compute(C, 25.0, grain)
@@ -136,6 +163,7 @@ class Predictor:
                     "interval90": [lo90, hi90], "interval95": [float(r["lo95"][n]), float(r["hi95"][n])],
                     "relative_halfwidth90": rel_half, "applicability": ad, "model_quality": q,
                     "trust": trust, "evidence": "prediction", "algorithm": b["algorithm"],
+                    "uses_calphad": bool(r.get("calphad_used", np.zeros(len(fr_list), bool))[n]),
                     "conditions": ("Room temperature" if spec.rt_only else f"Test temperature {temperature_C:g} °C")
                                   + (f", {spec.test_mode == 'T' and 'tension' or 'compression'}" if spec.test_mode else "")
                                   + f", processing: {proc_label}",
@@ -164,6 +192,7 @@ class Predictor:
                 "empirical_rules": thermo_rules(d),
                 "physics": {k: {"value": float(phys_rt.iloc[n][k]), "label": PHYS.PHYS_INFO[k][0], "unit": PHYS.PHYS_INFO[k][1]}
                             for k in PHYS.PHYS_NAMES},
+                "calphad": CAL.summary(fr, live=True),
                 "measured": self.measured_for(comp_key(fr)),
                 "similar_alloys": self.similar(C[n], k=neighbours),
                 "overall_domain": self._overall(ad_all),
@@ -208,9 +237,13 @@ class Predictor:
             if b is None:
                 continue
             spec = b["spec"]
-            X = build_from_matrix(C1, self.vocab, processing, temperature_C, spec.temp_feature)[b["feature_names"]]
+            Xall = build_from_matrix(C1, self.vocab, processing, temperature_C, spec.temp_feature,
+                                     calphad=self._uses_calphad(b), calphad_live=True)
+            model, names = b["model"], b["feature_names"]
+            if b.get("fallback") is not None and bool(np.asarray(Xall.attrs.get("calphad_missing", [False]))[0]):
+                model, names = b["fallback"]["model"], b["fallback"]["feature_names"]   # same model that made the prediction
             inv = (lambda z, s=spec: DS.inverse(s, z)) if spec.transform != "none" else None
-            out[k] = EX.explain(b["model"], b["feature_names"], X, self._train[k]["background"], inverse=inv)
+            out[k] = EX.explain(model, names, Xall[names], self._train[k]["background"][names], inverse=inv)
         return out
 
     # ------------------------------------------------------------------ evidence lookups

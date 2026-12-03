@@ -111,15 +111,17 @@ def write_report(m: dict, imp: dict):
         L += ["  ".join(f"{x:5d}" for x in row) for row in v["confusion_matrix"]] + ["```"]
     versions = []
     for tag, fn, desc in [("v1", "metrics_v1.json", "coarse processing classes"),
-                          ("v2", "metrics_v2.json", "+ processing-history inputs")]:
+                          ("v2", "metrics_v2.json", "+ processing-history inputs"),
+                          ("v3", "metrics_v3.json", "+ Zenodo processing-parameter data")]:
         fp = MODELS / "previous" / fn
         if fp.exists():
             versions.append((tag, json.loads(fp.read_text()), desc))
     if versions:
-        cur = "v3" if len(versions) >= 2 else "v2"
+        cur = f"v{len(versions) + 1}"
         L += ["", "## Model versions", "",
               "v1: five coarse processing classes. v2: + detailed processing history (route steps, grain size, numeric parameters). "
-              "v3: + Zenodo processing-parameter dataset (doi:10.5281/zenodo.23199438). Same nested, composition-grouped protocol. "
+              "v3: + Zenodo processing-parameter dataset (doi:10.5281/zenodo.23199438). v4: + CALPHAD phase inputs for tensile yield "
+              "strength and elongation (docs/CALPHAD.md); other properties unchanged. Same nested, composition-grouped protocol. "
               "Note that v3 is evaluated on a larger tensile dataset, so its scores are not on identical test alloys.", "",
               "| Property | " + " | ".join(f"{t} MAE / R²" for t, _, _ in versions) + f" | {cur} MAE / R² |",
               "|---|" + "---|" * (len(versions) + 1)]

@@ -41,6 +41,20 @@ Sanity checks the models pass without being told: the Cantor alloy (CoCrFeMnNi) 
 
 ---
 
+### CALPHAD phase calculations (v4)
+
+The app includes an open 15-element CALPHAD database (`data/calphad/hea_core.tdb`), built from the SGTE binary
+collection (Hallstedt, *Calphad* 2025, CC BY). Equilibrium phases at 700 °C and 1000 °C are pre-computed for
+1,817 dataset alloys.
+
+- **Validation.** Six of six well-known alloys are correct. The calculated phase class agrees with 75.6 % of
+  reported microstructures.
+- **Use in the models.** Error fell in every repeat for tensile yield strength and elongation, so these two models
+  use the results as inputs. Elongation R² on unseen alloy systems rose from 0.07 to 0.20. Details are in
+  docs/CALPHAD.md.
+- **Live calculations (optional).** To calculate new alloys live in the predictor, run
+  `pip install -r requirements-calphad.txt`.
+
 ## Quick start
 
 ```bash

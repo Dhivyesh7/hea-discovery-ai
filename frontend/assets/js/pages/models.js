@@ -14,6 +14,7 @@ export async function render(main) {
   const regs = keys.filter((k) => m.targets[k].spec.kind === "regression");
   main.append(summary(m, regs));
   if (m.blind_test) main.append(blindPanel(m.blind_test));
+  if (m.calphad) main.append(calphadPanel(m));
   if (m.risk_coverage) main.append(riskPanel(m));
   main.append(literaturePanel(m));
   const box = h("div");
@@ -145,4 +146,32 @@ function literaturePanel(m) {
       { label: "Unseen alloy systems", num: true, render: (r) => (r.sys == null ? "not reported" : fmt(r.sys, 2)) },
     ], rows),
     h("p", { class: "small muted", style: { marginTop: "8px" } }, "Yuan et al., Front. Mater. 13 (2026) doi:10.3389/fmats.2026.1933571 (Table 6; their 'composition-cluster' split is listed under unseen alloys). Lee et al., Materials 19, 196 (2026): random 80/20 split of 181 points from the Borg 2020 dataset."));
+}
+
+function calphadPanel(m) {
+  const c = m.calphad;
+  const lab = { hardness: "Vickers hardness", ys_T: "Yield strength (tension)", uts_T: "Ultimate tensile strength", elongation_T: "Tensile elongation", ys_C: "Yield strength (compression)", phase: "Phase class" };
+  const val = c.validation[0];
+  return panel("CALPHAD phase calculations",
+    `Equilibrium phases for ${c.status.precomputed_alloys} alloys from a database merged from the open SGTE binary collection (Hallstedt 2025; 105 element pairs, 15 elements). At 1000 °C the calculated phase class matches the reported microstructure for ${pct(val.agreement)} of ${val.n} records (always guessing the commonest class: ${pct(val.majority_class_baseline)}).`,
+    h("h4", { style: { margin: "6px 0" } }, "Does adding CALPHAD results improve the models?"),
+    table([
+      { label: "Property", render: (r) => lab[r.target] || r.target },
+      { label: "Without", num: true, render: (r) => fmt(r.current, r.target === "phase" ? 3 : 1) },
+      { label: "With CALPHAD", num: true, render: (r) => fmt(r.compact, r.target === "phase" ? 3 : 1) },
+      { label: "Change", num: true, render: (r) => `${r.change_pct > 0 ? "+" : ""}${fmt(r.change_pct, 1)} %` },
+      { label: "Repeats better", num: true, render: (r) => `${r.repeats_improved} / 3` },
+      { label: "Used", render: (r) => (r.adopt ? "yes" : "no") },
+    ], c.ab_test),
+    h("p", { class: "small muted", style: { marginTop: "6px" } }, "Error on unseen alloys (MAE; balanced accuracy for phase), composition-grouped 5-fold CV repeated 3 times. CALPHAD inputs are used only where error fell in all three repeats."),
+    h("h4", { style: { margin: "14px 0 6px" } }, "Check on well-known alloys"),
+    table([
+      { label: "Alloy", key: "alloy" }, { label: "Reported", key: "reported" },
+      { label: "CALPHAD 1000 °C", render: (r) => phaseStr(r.calphad_1000C) }, { label: "CALPHAD 700 °C", render: (r) => phaseStr(r.calphad_700C) },
+    ], c.benchmark),
+    h("p", { class: "small muted", style: { marginTop: "6px" } }, "Binary data only (no ternary terms): results are approximate. Main weaknesses: two-phase FCC+BCC alloys are usually predicted to contain an intermetallic, and some reported intermetallics are missed."));
+}
+
+function phaseStr(s) {
+  return (s || "").split(";").filter(Boolean).map((p) => { const [k, v] = p.split(":"); return `${k} ${fmt(100 * Number(v), 0)} %`; }).join(" + ");
 }

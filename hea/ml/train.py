@@ -114,6 +114,22 @@ def _oof_sigma(spec, X, y, groups, n_outer, seed):
     return sig
 
 
+def _fallback_without_calphad(spec, final, X, y, gc, seed) -> tuple[dict, dict]:
+    """Same learner and settings without the CALPHAD columns, with its own out-of-fold uncertainty calibration.
+    Used for alloys whose CALPHAD values are unavailable (outside pre-computed data with pycalphad not installed)."""
+    from ..calphad import FEATURES as CAL_FEATURES
+    Xb = X[[c for c in X.columns if c not in CAL_FEATURES]]
+    yt = DS.transform(spec, y)
+    oof = np.zeros(len(y))
+    for tr, te in _outer_splits(gc, 5, seed):
+        oof[te] = clone(final).fit(Xb.iloc[tr], yt[tr]).predict(Xb.iloc[te])
+    sig = _oof_sigma(spec, Xb, y, gc, 5, seed)
+    cal = U.calibrate(yt - oof, sig)
+    fb = {"feature_names": list(Xb.columns), "model": clone(final).fit(Xb, yt),
+          "sigma_model": U.make_sigma_model(seed).fit(Xb.to_numpy(float), yt), "calibration": cal}
+    return fb, regression_metrics(y, DS.inverse(spec, oof), spec.abs_tolerance)
+
+
 def vec_rule_baseline(d: pd.DataFrame, X: pd.DataFrame, spec: TargetSpec) -> dict:
     vec = X["vec_mean"].to_numpy()
     pred = np.where(vec >= 8.0, "FCC", np.where(vec < 6.87, "BCC", "FCC+BCC"))
@@ -185,6 +201,9 @@ def train_target(key: str, vocab: list[str], fast=False, n_iter=8, seed=0, log=p
         cov = U.coverage_check(resid_t, sigma_oof, gc, seed=seed)
         sigma_model = U.make_sigma_model(seed).fit(X.to_numpy(float), y_fit)
         bundle.update({"sigma_model": sigma_model, "calibration": cal})
+        if DS.uses_calphad(spec):
+            bundle["fallback"], result["fallback_without_calphad"] = _fallback_without_calphad(spec, final, X, y, gc, seed)
+            log(f"  fallback without CALPHAD: MAE {result['fallback_without_calphad']['mae']:.2f}")
         result["uncertainty"] = {"calibration": cal, "heldout_group_coverage": cov}
         lo, hi = U.interval(DS.transform(spec, np.clip(oof_best, 0, None)), sigma_oof, cal, 0.90)
         oof_df["y"], oof_df["pred"] = y, oof_best

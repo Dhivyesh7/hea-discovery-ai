@@ -3,8 +3,8 @@
     "n_alloys": 3,
     "n_values": 6,
     "inside90": 1.0,
-    "mean_abs_error_pct": 14.27488207573092,
-    "mean_signed_error_pct": -14.27488207573092,
+    "mean_abs_error_pct": 14.274882075730915,
+    "mean_signed_error_pct": -14.274882075730915,
     "phase_correct": 1.0,
     "any_in_training": false
   },
@@ -16,13 +16,13 @@
       "unit": "HV",
       "measured": 531.0,
       "measured_sd": 18.0,
-      "predicted": 451.9489330378977,
+      "predicted": 451.9489330378978,
       "interval90": [
-        315.81158350936323,
-        588.0862825664321
+        315.81158350936335,
+        588.0862825664323
       ],
       "inside90": true,
-      "error_pct": -14.88720658420006,
+      "error_pct": -14.887206584200037,
       "domain": "in-domain",
       "phase_measured": "BCC",
       "phase_predicted": "BCC",

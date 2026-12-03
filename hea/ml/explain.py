@@ -22,6 +22,7 @@ def player_groups(feature_names: list[str], x_row: np.ndarray) -> list[tuple[str
     groups: list[tuple[str, list[int]]] = []
     other: list[int] = []
     proc: list[int] = []
+    cal: list[int] = []
     pgroups: dict[str, list[int]] = {}
     for j, f in enumerate(feature_names):
         if f.startswith("p_"):
@@ -36,6 +37,8 @@ def player_groups(feature_names: list[str], x_row: np.ndarray) -> list[tuple[str
             other.append(j)
         elif f.startswith("proc_"):
             proc.append(j)
+        elif f.startswith("cal_"):
+            cal.append(j)
         elif f == "test_temp_C":
             groups.append(("Test temperature", [j]))
         elif f in DESCRIPTOR_INFO:
@@ -44,6 +47,8 @@ def player_groups(feature_names: list[str], x_row: np.ndarray) -> list[tuple[str
             groups.append((f, [j]))
     if other:
         groups.append(("Elements not in this alloy", other))
+    if cal:
+        groups.append(("CALPHAD equilibrium phases", cal))
     route = proc + pgroups.pop("Production route", [])
     if route:
         groups.append(("Production route", route))

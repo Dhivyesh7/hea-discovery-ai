@@ -9,6 +9,7 @@ import pandas as pd
 
 from ..data.processing import PROC_FEATURES, PROCESS_CLASSES, coarse_from_features, user_processing
 from ..descriptors import DESCRIPTOR_NAMES, compute_matrix, element_space, to_matrix
+from .. import calphad as CAL
 from ..physics import PHYS_NAMES
 from ..physics import compute as physics_compute
 
@@ -23,19 +24,25 @@ def frac_name(el: str) -> str:
     return f"x_{el}"
 
 
-def feature_names(vocab: Sequence[str], temp_feature: bool) -> list[str]:
+def feature_names(vocab: Sequence[str], temp_feature: bool, calphad: bool = False) -> list[str]:
     names = [frac_name(e) for e in vocab] + ["x_other"] + list(DESCRIPTOR_NAMES)
     names += [f"proc_{p}" for p in PROCESS_CLASSES]
     names += list(PROC_FEATURES)
     if INCLUDE_PHYSICS:
         names += list(PHYS_NAMES)
+    if calphad:
+        names += list(CAL.FEATURES)
     if temp_feature:
         names.append("test_temp_C")
     return names
 
 
 def build_from_matrix(C: np.ndarray, vocab: Sequence[str], processing: Sequence[str | None] | str | None,
-                      temps: Sequence[float] | float | None, temp_feature: bool) -> pd.DataFrame:
+                      temps: Sequence[float] | float | None, temp_feature: bool, calphad: bool = False,
+                      calphad_live: bool = False) -> pd.DataFrame:
+    """Feature matrix. With calphad=True the CALPHAD columns are added (pre-computed values, or live pycalphad results
+    when calphad_live=True and pycalphad is installed); the frame's attrs["calphad_missing"] marks rows whose CALPHAD
+    values were unavailable although the alloy lies inside the database's element range."""
     space = element_space()
     idx = [space.index(e) for e in vocab]
     n = len(C)
@@ -56,16 +63,24 @@ def build_from_matrix(C: np.ndarray, vocab: Sequence[str], processing: Sequence[
         ph = physics_compute(C, temps if (temp_feature and temps is not None) else 25.0, grain)
         for k in PHYS_NAMES:
             X[k] = ph[k].to_numpy()
+    missing = np.zeros(n, bool)
+    if calphad:
+        comps = [{e: float(C[i, j]) for j, e in enumerate(space) if C[i, j] > 0} for i in range(n)]
+        cal, missing = CAL.feature_rows(comps, live=calphad_live)
+        for k in CAL.FEATURES:
+            X[k] = cal[k].to_numpy()
     if temp_feature:
         if temps is None:
             temps = 25.0
         X["test_temp_C"] = np.broadcast_to(np.asarray(temps, float), (n,)).copy()
-    return pd.DataFrame(X)[feature_names(vocab, temp_feature)]
+    df = pd.DataFrame(X)[feature_names(vocab, temp_feature, calphad)]
+    df.attrs["calphad_missing"] = missing
+    return df
 
 
 def build(comps: Iterable[Mapping[str, float]], vocab: Sequence[str], processing=None, temps=None,
-          temp_feature: bool = False) -> pd.DataFrame:
-    return build_from_matrix(to_matrix(comps), vocab, processing, temps, temp_feature)
+          temp_feature: bool = False, calphad: bool = False, calphad_live: bool = False) -> pd.DataFrame:
+    return build_from_matrix(to_matrix(comps), vocab, processing, temps, temp_feature, calphad, calphad_live)
 
 
 def comps_from_json(series: Iterable[str]) -> list[dict]:

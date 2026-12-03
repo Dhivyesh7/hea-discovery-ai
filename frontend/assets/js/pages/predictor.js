@@ -170,6 +170,8 @@ export function renderResult(r, meta, state) {
       h("p", { class: "small muted", style: { marginTop: "8px" } }, "IM-containing = an ordered or intermetallic phase (B2, L1₂, Laves, σ, …) was reported. Probabilities come from a classifier trained on reported microstructures and depend on processing.")));
   }
 
+  if (r.calphad) wrap.append(calphadPanel(r));
+
   if (r.explanations) {
     const box = h("div");
     const keys = PROP_ORDER.filter((k) => r.explanations[k]);
@@ -237,4 +239,30 @@ export function addToCompare(r) {
   list.push({ comp: r.composition });
   store.set("compare", list.slice(-6));
   toast(`Added ${Object.keys(r.composition).join("")} to the comparison`);
+}
+
+const CAL_LABEL = { FCC: "FCC", BCC: "BCC (disordered)", B2: "B2 (ordered BCC)", HCP: "HCP", SIGMA: "σ (sigma)", LAVES: "Laves", MU: "μ (mu)", OTHER_IM: "Other intermetallics", LIQ: "Liquid" };
+const CAL_COLOR = { FCC: "#2f5e9e", BCC: "#4f9a7a", B2: "#8bc3a8", HCP: "#b38a3d", SIGMA: "#b5523b", LAVES: "#c97a63", MU: "#8a5a8f", OTHER_IM: "#6b6b6b", LIQ: "#d9b44a" };
+
+function calphadPanel(r) {
+  const c = r.calphad;
+  const used = Object.values(r.properties).filter((p) => p.uses_calphad).map((p) => p.label);
+  if (!c.available) {
+    return panel("CALPHAD phase equilibrium", "Thermodynamic calculation from the open SGTE binary database.", h("p", { class: "small muted" }, c.message));
+  }
+  const bar = (t) => {
+    const ph = c.phases[t] || {};
+    const keys = Object.keys(ph).sort((a, b) => ph[b] - ph[a]);
+    return h("div", { style: { marginBottom: "10px" } },
+      h("div", { class: "small", style: { marginBottom: "4px" } }, `${t} °C`),
+      h("div", { style: { display: "flex", height: "16px", borderRadius: "3px", overflow: "hidden", background: "var(--line, #e3e6ea)" } },
+        keys.map((k) => h("div", { title: `${CAL_LABEL[k] || k}: ${pct(ph[k])}`, style: { width: `${100 * ph[k]}%`, background: CAL_COLOR[k] || "#999" } }))),
+      h("div", { class: "legend-row", style: { marginTop: "4px" } }, keys.map((k) => h("span", {}, h("i", { style: { background: CAL_COLOR[k] || "#999" } }), `${CAL_LABEL[k] || k} ${pct(ph[k])}`))));
+  };
+  return panel("CALPHAD phase equilibrium", `Equilibrium phases calculated with pycalphad from the open SGTE binary collection (${c.source === "live" ? "calculated now" : "pre-computed"}).`,
+    bar("700"), bar("1000"),
+    h("div", { class: "kv", style: { marginTop: "6px" } },
+      h("div", {}, h("b", {}, c.solidus_est_C == null ? "> 3000 °C" : `≈ ${fmt(c.solidus_est_C)} °C`), h("span", {}, "First liquid on heating (200 °C steps; true value up to 200 °C lower)")),
+      h("div", {}, h("b", {}, used.length ? used.join(", ") : "none"), h("span", {}, "Predictions above that use these results as inputs"))),
+    h("p", { class: "small muted", style: { marginTop: "8px" } }, c.caveat));
 }

@@ -1,0 +1,4 @@
+# Optional: live CALPHAD phase calculations for alloys not in the pre-computed table, and rebuilding the database
+# (scripts/build_calphad_db.py). Without it the app uses pre-computed CALPHAD results and fallback models.
+-r requirements.txt
+pycalphad==0.12.0

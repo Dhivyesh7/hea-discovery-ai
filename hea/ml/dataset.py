@@ -47,14 +47,20 @@ def target_frame(spec: TargetSpec, df: pd.DataFrame | None = None) -> pd.DataFra
     return d.reset_index(drop=True)
 
 
-def xy(spec: TargetSpec, vocab: list[str], df: pd.DataFrame | None = None):
+def uses_calphad(spec: TargetSpec) -> bool:
+    from ..calphad import CALPHAD_TARGETS
+    return spec.key in CALPHAD_TARGETS
+
+
+def xy(spec: TargetSpec, vocab: list[str], df: pd.DataFrame | None = None, calphad: bool | None = None):
     d = target_frame(spec, df)
     comps = F.comps_from_json(d.composition_json)
     temps = d.test_temp_C.to_numpy(float) if spec.temp_feature else None
     from ..data.processing import PROC_FEATURES
     procs = [{**{k: float(getattr(r, k)) for k in PROC_FEATURES}, "_class": r.processing_class if isinstance(r.processing_class, str) else None}
              for r in d.itertuples()]
-    X = F.build(comps, vocab, processing=procs, temps=temps, temp_feature=spec.temp_feature)
+    cal = uses_calphad(spec) if calphad is None else calphad
+    X = F.build(comps, vocab, processing=procs, temps=temps, temp_feature=spec.temp_feature, calphad=cal)
     y = d.phase_class.to_numpy() if spec.kind == "classification" else d.value.to_numpy(float)
     groups = {"composition": d.comp_key.to_numpy(), "publication": d.doi.to_numpy(), "system": d.system.to_numpy()}
     return X, y, groups, d

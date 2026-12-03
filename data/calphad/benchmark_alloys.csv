@@ -1,0 +1,7 @@
+alloy,reported,calphad_700C,calphad_1000C,solidus_est_C,seconds
+CoCrFeMnNi,FCC at 1000 °C (Cantor 2004); Cr-rich BCC/sigma after long ageing at 500–700 °C (Otto 2016),FCC:0.985;BCC:0.015,FCC:1.000,1400,5.5
+CoCrFeNi,FCC,FCC:1.000,FCC:1.000,1600,2.5
+AlCoCrFeNi,BCC + B2,B2:0.816;BCC:0.184,B2:0.998,1400,4.5
+Al0.3CoCrFeNi,FCC (minor B2 after ageing),FCC:0.917;BCC:0.083,FCC:1.000,1400,2.1
+NbMoTaW,BCC,BCC:1.000,BCC:1.000,2800,2.2
+HfNbTaTiZr,BCC at 1000 °C; BCC + HCP after ageing at lower temperature,BCC:0.896;HCP:0.104,BCC:1.000,2000,2.3

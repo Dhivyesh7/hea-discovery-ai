@@ -100,3 +100,37 @@ prediction reliability correctly.
 | This project, tensile YS (727 rec.) | 0.667 | 0.585 | 0.502 |
 | Yuan et al. 2026, YS tension + compression (214 rec.) | 0.856 | 0.790 | 0.735 |
 | Lee et al. 2026, YS (181 rec., Materials 19, 196) | 0.85 | not reported | not reported |
+
+## 9. CALPHAD phase calculations as model inputs (adopted for tensile YS and elongation)
+
+A 15-element CALPHAD database was merged from the open SGTE binary collection (Hallstedt, Calphad 89 (2025) 102833).
+Equilibrium phases were calculated with pycalphad for all 1,817 dataset alloys made only of those elements, at
+700 °C and 1000 °C, with the melting start in 200 °C steps. Construction and validation are in docs/CALPHAD.md:
+- all six benchmark alloys are correct at 1000 °C;
+- the calculated phase class agrees with 75.6 % of 1,656 reported microstructures.
+
+**Screening test.** Seven summary inputs were added. Composition-grouped 5-fold CV was repeated three times with ExtraTrees
+(`data/calphad/ab_test_summary.csv`):
+
+| Target | without | with CALPHAD | repeats better |
+|---|---|---|---|
+| Tensile elongation (MAE %) | 13.24 | 12.58 | 3/3 |
+| Tensile YS (MAE MPa) | 159.5 | 157.4 | 3/3 |
+| Hardness (MAE HV) | 59.1 | 58.7 | 2/3 |
+| UTS (MAE MPa) | 168.8 | 167.9 | 2/3 |
+| Compressive YS (MAE MPa) | 172.7 | 172.4 | 1/3 |
+| Phase (balanced accuracy) | 0.808 | 0.806 | 1/3 |
+
+**Adopted where error fell in all three repeats** (tensile YS and elongation). After full nested CV retraining:
+
+| Target | Nested MAE | R², unseen alloys | R², unseen systems |
+|---|---|---|---|
+| Tensile YS | 157.3 → 156.6 MPa | 0.585 → 0.590 | 0.502 → 0.507 |
+| Elongation | 13.51 → 12.96 % | 0.253 → 0.309 | 0.074 → 0.196 |
+
+The elongation gain on unseen alloy systems is the largest single improvement of any experiment so far. A plausible
+reason is that CALPHAD supplies the intermetallic content, which controls ductility, for systems the model has never
+seen.
+
+**Fallback.** Each of the two bundles also stores a fallback model without CALPHAD inputs (nested MAE 159.4 MPa and
+13.17 %). It is used when CALPHAD values are unavailable for an alloy.

@@ -37,6 +37,10 @@ EVALUATED = [
      "status": "external validation only",
      "reason": "No per-row references or processing; ~85 % of alloys already in Borg 2020; yield strengths mix tension and "
                "compression. Its hardness values for unseen alloys are used as an independent benchmark (scripts/external_check.py)."},
+    {"name": "SGTE collection of binary CALPHAD datasets (Hallstedt, Calphad 2025)", "reference": "doi:10.1016/j.calphad.2025.102833",
+     "status": "used for CALPHAD phase calculations (not property data)",
+     "reason": "2,773 open thermodynamic binary datasets; one per pair merged into data/calphad/hea_core.tdb for 15 elements; "
+               "equilibrium phase fractions feed the tensile yield-strength and elongation models (docs/CALPHAD.md)."},
     {"name": "LLM-generated HEA database (Chizhevskiy et al., Sci. Data 2026)", "reference": "doi:10.1038/s41597-026-06930-z; data doi:10.17632/j75v9bbbjz",
      "status": "evaluated, not used for training",
      "reason": "Phase labels extracted by a language model; authors report 78.3 % phase accuracy and it agrees with our curated "

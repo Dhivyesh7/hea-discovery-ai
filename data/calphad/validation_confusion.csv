@@ -1,0 +1,5 @@
+phase_class,BCC,FCC,FCC+BCC,IM-containing
+BCC,720,6,4,76
+FCC,1,232,9,22
+FCC+BCC,0,10,9,97
+IM-containing,72,68,39,291
