@@ -9,6 +9,14 @@ import pandas as pd
 
 from ..data.processing import PROC_FEATURES, PROCESS_CLASSES, coarse_from_features, user_processing
 from ..descriptors import DESCRIPTOR_NAMES, compute_matrix, element_space, to_matrix
+from ..physics import PHYS_NAMES
+from ..physics import compute as physics_compute
+
+
+# Physics-based strengthening features (hea/physics.py) were evaluated as model inputs and as a residual baseline
+# (docs/EXPERIMENTS.md). They did not improve nested grouped-CV accuracy, so they are off by default and shown
+# separately as an independent physics cross-check. Set to True and retrain to include them.
+INCLUDE_PHYSICS = False
 
 
 def frac_name(el: str) -> str:
@@ -19,6 +27,8 @@ def feature_names(vocab: Sequence[str], temp_feature: bool) -> list[str]:
     names = [frac_name(e) for e in vocab] + ["x_other"] + list(DESCRIPTOR_NAMES)
     names += [f"proc_{p}" for p in PROCESS_CLASSES]
     names += list(PROC_FEATURES)
+    if INCLUDE_PHYSICS:
+        names += list(PHYS_NAMES)
     if temp_feature:
         names.append("test_temp_C")
     return names
@@ -41,6 +51,11 @@ def build_from_matrix(C: np.ndarray, vocab: Sequence[str], processing: Sequence[
         X[f"proc_{p}"] = np.array([1.0 if f["_class"] == p else 0.0 for f in feats])
     for k in PROC_FEATURES:
         X[k] = np.array([f[k] for f in feats], float)
+    if INCLUDE_PHYSICS:
+        grain = np.array([10 ** f["p_grain_log10_um"] if f["p_grain_known"] else 0.0 for f in feats])
+        ph = physics_compute(C, temps if (temp_feature and temps is not None) else 25.0, grain)
+        for k in PHYS_NAMES:
+            X[k] = ph[k].to_numpy()
     if temp_feature:
         if temps is None:
             temps = 25.0

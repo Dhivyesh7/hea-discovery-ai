@@ -1,0 +1,151 @@
+{
+  "summary": {
+    "n_alloys": 3,
+    "n_values": 6,
+    "inside90": 1.0,
+    "mean_abs_error_pct": 14.27488207573092,
+    "mean_signed_error_pct": -14.27488207573092,
+    "phase_correct": 1.0,
+    "any_in_training": false
+  },
+  "rows": [
+    {
+      "alloy": "Ti28V24Nb18Mo15Zr15",
+      "property": "hardness",
+      "label": "Vickers hardness",
+      "unit": "HV",
+      "measured": 531.0,
+      "measured_sd": 18.0,
+      "predicted": 451.9489330378977,
+      "interval90": [
+        315.81158350936323,
+        588.0862825664321
+      ],
+      "inside90": true,
+      "error_pct": -14.88720658420006,
+      "domain": "in-domain",
+      "phase_measured": "BCC",
+      "phase_predicted": "BCC",
+      "physics_ss_MPa": 1944.3029582721413,
+      "in_training_data": false,
+      "nearest_known": "Nb21.3Ti21.3V21.3Zr21.3Mo14.9",
+      "nearest_distance_atpct": 9.6,
+      "doi": "10.3389/fmats.2026.1933571"
+    },
+    {
+      "alloy": "Ti28V24Nb18Mo15Zr15",
+      "property": "ys_C",
+      "label": "Yield strength (compression)",
+      "unit": "MPa",
+      "measured": 1628.0,
+      "measured_sd": 64.0,
+      "predicted": 1456.7209892657788,
+      "interval90": [
+        1086.6415454750631,
+        1826.8004330564945
+      ],
+      "inside90": true,
+      "error_pct": -10.52082375517329,
+      "domain": "in-domain",
+      "phase_measured": "BCC",
+      "phase_predicted": "BCC",
+      "physics_ss_MPa": 1944.3029582721413,
+      "in_training_data": false,
+      "nearest_known": "Nb21.3Ti21.3V21.3Zr21.3Mo14.9",
+      "nearest_distance_atpct": 9.6,
+      "doi": "10.3389/fmats.2026.1933571"
+    },
+    {
+      "alloy": "Ti24V25Nb25Cr18Al8",
+      "property": "hardness",
+      "label": "Vickers hardness",
+      "unit": "HV",
+      "measured": 523.0,
+      "measured_sd": 21.0,
+      "predicted": 495.15204814386794,
+      "interval90": [
+        330.92241889142326,
+        659.3816773963126
+      ],
+      "inside90": true,
+      "error_pct": -5.3246561866409285,
+      "domain": "borderline",
+      "phase_measured": "BCC + weak B2",
+      "phase_predicted": "BCC",
+      "physics_ss_MPa": 1508.16355285554,
+      "in_training_data": false,
+      "nearest_known": "Al20.0Cr20.0Nb20.0Ti20.0V20.0",
+      "nearest_distance_atpct": 14.0,
+      "doi": "10.3389/fmats.2026.1933571"
+    },
+    {
+      "alloy": "Ti24V25Nb25Cr18Al8",
+      "property": "ys_C",
+      "label": "Yield strength (compression)",
+      "unit": "MPa",
+      "measured": 1492.0,
+      "measured_sd": 71.0,
+      "predicted": 1174.3278091845827,
+      "interval90": [
+        747.8562201252159,
+        1600.7993982439496
+      ],
+      "inside90": true,
+      "error_pct": -21.291701797279977,
+      "domain": "in-domain",
+      "phase_measured": "BCC + weak B2",
+      "phase_predicted": "BCC",
+      "physics_ss_MPa": 1508.16355285554,
+      "in_training_data": false,
+      "nearest_known": "Al20.0Cr20.0Nb20.0Ti20.0V20.0",
+      "nearest_distance_atpct": 14.0,
+      "doi": "10.3389/fmats.2026.1933571"
+    },
+    {
+      "alloy": "Ti24V18Nb24Mo18Hf16",
+      "property": "hardness",
+      "label": "Vickers hardness",
+      "unit": "HV",
+      "measured": 552.0,
+      "measured_sd": 24.0,
+      "predicted": 470.6105084927825,
+      "interval90": [
+        344.114736175257,
+        597.106280810308
+      ],
+      "inside90": true,
+      "error_pct": -14.744473099133602,
+      "domain": "in-domain",
+      "phase_measured": "BCC",
+      "phase_predicted": "BCC",
+      "physics_ss_MPa": 1684.4242761367623,
+      "in_training_data": false,
+      "nearest_known": "Hf25.0Nb25.0Ti25.0Mo12.5V12.5",
+      "nearest_distance_atpct": 11.0,
+      "doi": "10.3389/fmats.2026.1933571"
+    },
+    {
+      "alloy": "Ti24V18Nb24Mo18Hf16",
+      "property": "ys_C",
+      "label": "Yield strength (compression)",
+      "unit": "MPa",
+      "measured": 1689.0,
+      "measured_sd": 83.0,
+      "predicted": 1370.109519870235,
+      "interval90": [
+        1015.2807182566321,
+        1724.938321483838
+      ],
+      "inside90": true,
+      "error_pct": -18.880431031957663,
+      "domain": "in-domain",
+      "phase_measured": "BCC",
+      "phase_predicted": "BCC",
+      "physics_ss_MPa": 1684.4242761367623,
+      "in_training_data": false,
+      "nearest_known": "Hf25.0Nb25.0Ti25.0Mo12.5V12.5",
+      "nearest_distance_atpct": 11.0,
+      "doi": "10.3389/fmats.2026.1933571"
+    }
+  ]
+}

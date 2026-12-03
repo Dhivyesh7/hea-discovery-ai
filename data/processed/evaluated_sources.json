@@ -24,10 +24,22 @@
     "reason": "No per-row references or processing; ~85 % of alloys already in Borg 2020; yield strengths mix tension and compression. Its hardness values for unseen alloys are used as an independent benchmark (scripts/external_check.py)."
   },
   {
-    "name": "HEA_database (Mendeley Data, 2025)",
-    "reference": "doi:10.17632/j75v9bbbjz.1",
-    "status": "not ingested",
-    "reason": "Mendeley Data not reachable from the build environment; contains composition/phase records only."
+    "name": "LLM-generated HEA database (Chizhevskiy et al., Sci. Data 2026)",
+    "reference": "doi:10.1038/s41597-026-06930-z; data doi:10.17632/j75v9bbbjz",
+    "status": "evaluated, not used for training",
+    "reason": "Phase labels extracted by a language model; authors report 78.3 % phase accuracy and it agrees with our curated labels 74.7 % of the time (curated sources agree 89.8 %). Too noisy for training."
+  },
+  {
+    "name": "1,200-instance HEA phase spreadsheet (user supplied)",
+    "reference": "DOI per row",
+    "status": "evaluated, not used for training",
+    "reason": "120 internally inconsistent rows, 161 without DOI; 84.3 % agreement with curated labels; adding the 261 usable rows did not improve the phase classifier (grouped CV)."
+  },
+  {
+    "name": "Molecular-dynamics FeNiCrCoCu dataset (Gao et al., Phys. Scr. 2025)",
+    "reference": "doi:10.1088/1402-4896/adbd08",
+    "status": "excluded by design",
+    "reason": "Simulated, not measured, properties."
   },
   {
     "name": "Fracture and impact toughness dataset of HEAs",

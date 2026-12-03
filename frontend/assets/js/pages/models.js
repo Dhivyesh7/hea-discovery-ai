@@ -13,6 +13,9 @@ export async function render(main) {
   const keys = Object.keys(m.targets);
   const regs = keys.filter((k) => m.targets[k].spec.kind === "regression");
   main.append(summary(m, regs));
+  if (m.blind_test) main.append(blindPanel(m.blind_test));
+  if (m.risk_coverage) main.append(riskPanel(m));
+  main.append(literaturePanel(m));
   const box = h("div");
   main.append(panel("Details by property", null, tabs(keys.map((k) => ({ key: k, label: m.targets[k].spec.label })), (k) => show(k)), box));
   async function show(k) {
@@ -46,7 +49,7 @@ function summary(m, regs) {
     m.external ? h("div", { class: "callout info", style: { marginTop: "10px" } }, h("b", {}, "External check: "),
       `${m.external.n_unseen_alloys} alloys from an independent dataset (${m.external.dataset}) that the model never saw. Hardness error ${fmt(m.external.metrics.mae)} HV; `,
       `the measured value fell inside the 90 % interval for ${pct(m.external.interval_coverage["90"])} of them, matching the promised rate.`) : "",
-    h("p", { class: "small muted", style: { marginTop: "10px" } }, "No independent experimental validation (new alloys synthesised after training) has been carried out, so no claim of 95 % accuracy is made. Use the Next-experiment assistant to design that validation."));
+    h("p", { class: "small muted", style: { marginTop: "10px" } }, "Apart from the three-alloy blind test below, no alloys designed by this platform have been made and tested, so no claim of 95 % accuracy is made. Use the Next-experiment assistant to design that validation."));
 }
 
 async function detail(k, t, imp) {
@@ -90,4 +93,56 @@ async function detail(k, t, imp) {
     parts.push(h("div", { style: { marginTop: "16px", maxWidth: "720px" } }, h("h3", {}, "Global feature importance (mean |SHAP|)"), hbars({ items, unit: t.spec.unit, labelWidth: 230, valueFmt: (x) => fmt(x, isClf ? 3 : 1) })));
   }
   return h("div", {}, parts);
+}
+
+function blindPanel(b) {
+  const s = b.summary;
+  return panel("Blind test: alloys published after training",
+    `${s.n_alloys} new alloys made and tested by Yuan et al. (2026), never seen by the models. ${pct(s.inside90)} of measured values fall inside the 90 % interval and every phase is predicted correctly, but the models under-predict these strong alloys by ${fmt(Math.abs(s.mean_signed_error_pct), 0)} % on average.`,
+    table([
+      { label: "Alloy", key: "alloy" },
+      { label: "Property", render: (r) => r.label },
+      { label: "Measured", num: true, render: (r) => `${fmt(r.measured)} ${r.unit}` },
+      { label: "Predicted", num: true, render: (r) => `${fmt(r.predicted)} ${r.unit}` },
+      { label: "90 % interval", num: true, render: (r) => `${fmt(r.interval90[0])}–${fmt(r.interval90[1])}` },
+      { label: "Error", num: true, render: (r) => `${r.error_pct > 0 ? "+" : ""}${fmt(r.error_pct, 1)} %` },
+      { label: "Physics estimate", num: true, render: (r) => (r.property.startsWith("ys") ? `${fmt(r.physics_ss_MPa)} MPa` : "–") },
+      { label: "Data domain", render: (r) => r.domain },
+    ], b.rows),
+    h("p", { class: "small muted", style: { marginTop: "8px" } }, "Tree ensembles cannot predict above the strongest alloys they have seen, so very strong new alloys are pulled toward the average. Source: doi:10.3389/fmats.2026.1933571."));
+}
+
+function riskPanel(m) {
+  const rows = Object.entries(m.risk_coverage).map(([k, v]) => ({ k, v, t: m.targets[k] }));
+  return panel("Does the uncertainty flag the risky predictions?",
+    "Error when only the most confident share of predictions is kept, compared with keeping a random 80 %. Falling error means the uncertainty estimate correctly identifies the less reliable predictions.",
+    table([
+      { label: "Property", render: (r) => r.t.spec.label },
+      { label: "All", num: true, render: (r) => `${fmt(r.v["1.0"])} ${r.t.spec.unit}` },
+      { label: "Most confident 90 %", num: true, render: (r) => fmt(r.v["0.9"]) },
+      { label: "80 %", num: true, render: (r) => fmt(r.v["0.8"]) },
+      { label: "70 %", num: true, render: (r) => fmt(r.v["0.7"]) },
+      { label: "Random 80 %", num: true, render: (r) => fmt(r.v.random_80) },
+    ], rows));
+}
+
+function literaturePanel(m) {
+  const T = m.targets;
+  const rows = [
+    { w: "This project — hardness", d: `${T.hardness.n_records} records`, rs: T.hardness.validation.random_kfold_leaky.r2, nc: T.hardness.validation.composition_grouped_nested.r2, sys: T.hardness.validation.system_grouped.r2 },
+    { w: "Yuan et al. 2026 — hardness", d: "263 records", rs: 0.881, nc: 0.816, sys: 0.768 },
+    { w: "This project — yield strength, compression", d: `${T.ys_C.n_records} records`, rs: T.ys_C.validation.random_kfold_leaky.r2, nc: T.ys_C.validation.composition_grouped_nested.r2, sys: T.ys_C.validation.system_grouped.r2 },
+    { w: "This project — yield strength, tension", d: `${T.ys_T.n_records} records`, rs: T.ys_T.validation.random_kfold_leaky.r2, nc: T.ys_T.validation.composition_grouped_nested.r2, sys: T.ys_T.validation.system_grouped.r2 },
+    { w: "Yuan et al. 2026 — yield strength (tension + compression)", d: "214 records", rs: 0.856, nc: 0.790, sys: 0.735 },
+    { w: "Lee et al. 2026 — yield strength", d: "181 records", rs: 0.85, nc: null, sys: null },
+  ];
+  return panel("How this compares with published models",
+    "R² for three ways of testing. Random splits put measurements of the same alloy in both training and test sets and inflate scores; unseen-alloy and unseen-system splits are the honest tests. Datasets differ, so compare within each column only.",
+    table([
+      { label: "Model", key: "w" }, { label: "Data", key: "d" },
+      { label: "Random split", num: true, render: (r) => fmt(r.rs, 2) },
+      { label: "Unseen alloys", num: true, render: (r) => (r.nc == null ? "not reported" : fmt(r.nc, 2)) },
+      { label: "Unseen alloy systems", num: true, render: (r) => (r.sys == null ? "not reported" : fmt(r.sys, 2)) },
+    ], rows),
+    h("p", { class: "small muted", style: { marginTop: "8px" } }, "Yuan et al., Front. Mater. 13 (2026) doi:10.3389/fmats.2026.1933571 (Table 6; their 'composition-cluster' split is listed under unseen alloys). Lee et al., Materials 19, 196 (2026): random 80/20 split of 181 points from the Borg 2020 dataset."));
 }

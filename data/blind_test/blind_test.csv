@@ -1,0 +1,7 @@
+formula,processing,property,test_mode,test_temp_C,value,sd,n_specimens,phase_measured,doi,note
+Ti28V24Nb18Mo15Zr15,as_cast,hardness,,25,531,18,10,BCC,10.3389/fmats.2026.1933571,"Vacuum arc melted, Vickers 500 g / 15 s"
+Ti28V24Nb18Mo15Zr15,as_cast,ys,C,25,1628,64,3,BCC,10.3389/fmats.2026.1933571,"RT compression, 1e-3 s^-1, 0.2% offset"
+Ti24V25Nb25Cr18Al8,as_cast,hardness,,25,523,21,10,BCC + weak B2,10.3389/fmats.2026.1933571,"Vacuum arc melted, Vickers 500 g / 15 s"
+Ti24V25Nb25Cr18Al8,as_cast,ys,C,25,1492,71,3,BCC + weak B2,10.3389/fmats.2026.1933571,"RT compression, 1e-3 s^-1, 0.2% offset"
+Ti24V18Nb24Mo18Hf16,as_cast,hardness,,25,552,24,10,BCC,10.3389/fmats.2026.1933571,"Vacuum arc melted, Vickers 500 g / 15 s"
+Ti24V18Nb24Mo18Hf16,as_cast,ys,C,25,1689,83,3,BCC,10.3389/fmats.2026.1933571,"RT compression, 1e-3 s^-1, 0.2% offset"

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -58,8 +59,25 @@ def main():
     (MODELS / "global_importance.json").write_text(json.dumps(imp, indent=2))
     m = json.loads((MODELS / "metrics.json").read_text())
     m["noise_floor"] = floors
+    m["risk_coverage"] = risk_coverage()
     (MODELS / "metrics.json").write_text(json.dumps(m, indent=2, default=str))
     write_report(m, imp)
+
+
+def risk_coverage() -> dict:
+    """MAE when only the most confident x % of out-of-fold predictions are kept, vs. a random x % (Yuan et al. 2026)."""
+    out = {}
+    for k in ("hardness", "ys_T", "uts_T", "elongation_T", "ys_C"):
+        p = MODELS / f"oof_{k}.csv"
+        if not p.exists():
+            continue
+        o = pd.read_csv(p)
+        o["err"] = (o.pred - o.y).abs()
+        o = o.sort_values("sigma_t")
+        n = len(o)
+        out[k] = {str(c): float(o.iloc[: int(n * c)].err.mean()) for c in (1.0, 0.9, 0.8, 0.7)}
+        out[k]["random_80"] = float(np.mean([o.sample(int(n * 0.8), random_state=s_).err.mean() for s_ in range(50)]))
+    return out
 
 
 def f(v, d=1):
@@ -122,13 +140,32 @@ def write_report(m: dict, imp: dict):
               f"R² {e['metrics']['r2']:.2f}; measured value inside the 68/90/95 % interval for "
               f"{e['interval_coverage']['68'] * 100:.0f} / {e['interval_coverage']['90'] * 100:.0f} / {e['interval_coverage']['95'] * 100:.0f} % of alloys. "
               + e["note"]]
+    if m.get("risk_coverage"):
+        L += ["", "## Does the uncertainty rank errors? (risk–coverage)", "",
+              "Out-of-fold predictions sorted by predicted uncertainty; MAE when keeping only the most confident share, "
+              "compared with keeping a random 80 %.", "", "| Property | 100 % | 90 % | 80 % | 70 % | random 80 % |", "|---|---|---|---|---|---|"]
+        for k, rc in m["risk_coverage"].items():
+            L.append(f"| {m['targets'][k]['spec']['label']} | {f(rc['1.0'])} | {f(rc['0.9'])} | {f(rc['0.8'])} | {f(rc['0.7'])} | {f(rc['random_80'])} |")
+    bt = MODELS / "blind_test.json"
+    if bt.exists():
+        b = json.loads(bt.read_text())
+        L += ["", "## Blind test on alloys published after training", "",
+              f"{b['summary']['n_alloys']} alloys / {b['summary']['n_values']} measured values (none in the training data). "
+              f"Inside the 90 % interval: {b['summary']['inside90'] * 100:.0f} %; mean absolute error {b['summary']['mean_abs_error_pct']:.1f} % "
+              f"(signed {b['summary']['mean_signed_error_pct']:+.1f} %: systematic under-prediction); phase correct: {b['summary']['phase_correct'] * 100:.0f} %.", "",
+              "| Alloy | Property | Measured | Predicted (90 % interval) | Error | Physics estimate |", "|---|---|---|---|---|---|"]
+        for r in b["rows"]:
+            phys = f"{r['physics_ss_MPa']:.0f} MPa" if r["property"].startswith("ys") else ""
+            L.append(f"| {r['alloy']} | {r['label']} | {r['measured']:.0f} {r['unit']} | {r['predicted']:.0f} ({r['interval90'][0]:.0f}–{r['interval90'][1]:.0f}) | "
+                     f"{r['error_pct']:+.1f} % | {phys} |")
+        L += ["", "Source: Yuan et al., Front. Mater. 13 (2026), doi:10.3389/fmats.2026.1933571 (vacuum arc melted, as-cast)."]
     L += ["", "## Is ~95 % reliability achieved?", "",
           "No - not for point predictions, and no such claim is made. What *is* achieved:", "",
           "* The conformal prediction intervals are **calibrated**: on held-out alloy groups the 95 % interval contains the measured value about 95 % of the time (table above). "
           "A user can therefore rely on the *interval* at the stated level, not on the point value.",
           "* Hardness and compressive yield strength reach R² ≈ 0.8 on unseen alloys. Tensile yield strength, UTS and especially elongation are much harder "
           "(processing, grain size, defects and test details are only coarsely captured), so their intervals are wide.",
-          "* No independent experimental validation (alloys synthesised after model training) has been performed yet. That is required before any accuracy claim.", "",
+          "* The only test on alloys synthesised after training is the three-alloy blind test above (all inside the 90 % intervals, but biased low). No alloy designed by this platform has been made and tested; a larger prospective test is required before any accuracy claim.", "",
           "### Measurement-scatter context", "",
           "Repeated measurements of the *same* composition with the *same* processing class already disagree, which bounds achievable accuracy:", "",
           "| Property | groups with repeats | mean abs. deviation from group mean | within ±10 % of group mean |", "|---|---|---|---|"]

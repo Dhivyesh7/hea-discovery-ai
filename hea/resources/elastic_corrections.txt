@@ -1,0 +1,15 @@
+As: E/B imply Poisson ratio 0.44 (implausible) - elastic data left empty
+Ba: Poisson ratio derived from E and B = 0.274
+Cs: Poisson ratio derived from E and B = 0.323
+Cs: shear modulus missing, derived from E and B = 0.6 GPa
+Li: E/B imply Poisson ratio 0.43 (implausible) - elastic data left empty
+Mn: Poisson ratio derived from E and B = 0.225
+Mn: shear modulus missing, derived from E and B = 80.8 GPa
+Mo: tabulated shear modulus 20 GPa contradicts E- and B-derived values (125.6, 100.1); using 125.6 GPa
+Na: Poisson ratio derived from E and B = 0.235
+Rb: Poisson ratio derived from E and B = 0.340
+Rb: shear modulus missing, derived from E and B = 0.9 GPa
+Sb: Poisson ratio derived from E and B = 0.282
+Si: E/B imply Poisson ratio 0.42 (implausible) - elastic data left empty
+Te: Poisson ratio derived from E and B = 0.390
+U: tabulated shear modulus 111 GPa contradicts E- and B-derived values (84.6, 65.9); using 84.6 GPa

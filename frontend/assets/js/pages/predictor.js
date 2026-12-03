@@ -193,6 +193,24 @@ export function renderResult(r, meta, state) {
     h("p", { class: "small muted", style: { marginTop: "10px" } }, "Solid-solution criteria (Yang & Zhang 2012; Guo 2011): ",
       Object.entries(r.empirical_rules.solid_solution_criteria).map(([k, v]) => `${k.replaceAll("_", " ")} ${v ? "✓" : "✗"}`).join(" · "))));
 
+  if (r.physics) {
+    const ph = r.physics, vec = r.descriptors.vec_mean.value;
+    const lattice = vec >= 8 ? "FCC" : vec < 6.87 ? "BCC" : "FCC/BCC (mixed region, average of both)";
+    const ml = r.properties.ys_T, mlc = r.properties.ys_C;
+    const alWarn = (r.composition.Al || 0) >= 1 && vec >= 6.87
+      ? h("div", { class: "callout", style: { marginTop: "10px" } }, "This alloy contains Al in an FCC/mixed lattice. The physics estimate is known to overstate Al's misfit (its pure-metal atomic volume is larger than its volume inside these alloys), so read it as an upper bound; the ML value is more reliable here.")
+      : "";
+    wrap.append(panel("Physics cross-check", "An independent estimate from dislocation theory, not fitted to the data.",
+      h("div", { class: "kv" },
+        h("div", {}, h("b", {}, `${fmt(ph.phys_ss_vec.value)} MPa`), h("span", {}, `Solid-solution strength at 25 °C (${lattice} model)`)),
+        ml ? h("div", {}, h("b", {}, `${fmt(ml.value)} MPa`), h("span", {}, "ML yield strength, tension")) : "",
+        mlc ? h("div", {}, h("b", {}, `${fmt(mlc.value)} MPa`), h("span", {}, `ML yield strength, compression at ${fmt(r.temperature_C)} °C`)) : "",
+        h("div", {}, h("b", {}, `${fmt(ph.phys_G_mean.value)} GPa`), h("span", {}, "Mean shear modulus")),
+        h("div", {}, h("b", {}, fmt(ph.phys_dG.value, 2)), h("span", {}, "Shear-modulus mismatch"))),
+      h("p", { class: "small muted", style: { marginTop: "10px" } },
+        "Reduced-form Varvenne–Curtin (FCC) and Maresca–Curtin (BCC) solid-solution models with elemental volumes and moduli. They estimate lattice friction from atomic misfit only, so grain-size, precipitation and work-hardening contributions are not included; agreement is usually good for single-phase BCC refractory alloys and rougher for FCC alloys containing Al."), alWarn));
+  }
+
   wrap.append(panel("Similar published alloys", "Nearest measured compositions in the dataset (L1 distance in atomic fraction space).", table([
     { label: "Alloy", render: (s) => h("a", { href: `#/literature?near=${encodeURIComponent(s.formula)}` }, s.formula) },
     { label: "Distance", num: true, render: (s) => `${fmt(s.distance_atpct, 1)} at.%` },

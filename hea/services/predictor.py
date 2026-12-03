@@ -12,6 +12,7 @@ import pandas as pd
 
 from ..composition import comp_key, pretty, validate_user_composition
 from ..data.processing import user_processing
+from .. import physics as PHYS
 from ..descriptors import DESCRIPTOR_INFO, compute_matrix, thermo_rules, to_matrix
 from ..ml import dataset as DS
 from ..ml import explain as EX
@@ -113,6 +114,8 @@ class Predictor:
                                  "training data do not report them, so only the presence of each step affects the predictions.")
         raw = self.predict_matrix(C, processing, temperature_C)
         desc = compute_matrix(C)
+        grain = (10 ** pfeat["p_grain_log10_um"]) if pfeat["p_grain_known"] else 0.0
+        phys_rt = PHYS.compute(C, 25.0, grain)
         results = []
         for n, fr in enumerate(fr_list):
             ad_all = {k: b["domain"].assess(C[n:n + 1])[0] for k, b in self.bundles.items()}
@@ -159,6 +162,8 @@ class Predictor:
                 "properties": props, "phase": phase,
                 "descriptors": {k: {"value": float(v), "label": DESCRIPTOR_INFO[k][0], "unit": DESCRIPTOR_INFO[k][1]} for k, v in d.items()},
                 "empirical_rules": thermo_rules(d),
+                "physics": {k: {"value": float(phys_rt.iloc[n][k]), "label": PHYS.PHYS_INFO[k][0], "unit": PHYS.PHYS_INFO[k][1]}
+                            for k in PHYS.PHYS_NAMES},
                 "measured": self.measured_for(comp_key(fr)),
                 "similar_alloys": self.similar(C[n], k=neighbours),
                 "overall_domain": self._overall(ad_all),

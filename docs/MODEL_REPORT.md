@@ -41,13 +41,40 @@ v1: five coarse processing classes. v2: + detailed processing history (route ste
 
 Iowa State MPEA hardness (doi:10.5281/zenodo.7675806): 36 alloys absent from the training data. Hardness MAE 61.9 HV, R² 0.57; measured value inside the 68/90/95 % interval for 69 / 92 / 97 % of alloys. Processing is not reported in this dataset; predictions assume the as-cast route.
 
+## Does the uncertainty rank errors? (risk–coverage)
+
+Out-of-fold predictions sorted by predicted uncertainty; MAE when keeping only the most confident share, compared with keeping a random 80 %.
+
+| Property | 100 % | 90 % | 80 % | 70 % | random 80 % |
+|---|---|---|---|---|---|
+| Vickers hardness | 58.7 | 51.5 | 47.8 | 43.7 | 58.6 |
+| Yield strength (tension) | 157.3 | 142.7 | 124.7 | 116.3 | 157.7 |
+| Ultimate tensile strength | 166.4 | 147.0 | 139.1 | 127.2 | 166.7 |
+| Tensile elongation | 13.5 | 12.5 | 11.9 | 11.6 | 13.5 |
+| Yield strength (compression) | 172.5 | 149.7 | 134.5 | 127.6 | 171.8 |
+
+## Blind test on alloys published after training
+
+3 alloys / 6 measured values (none in the training data). Inside the 90 % interval: 100 %; mean absolute error 14.3 % (signed -14.3 %: systematic under-prediction); phase correct: 100 %.
+
+| Alloy | Property | Measured | Predicted (90 % interval) | Error | Physics estimate |
+|---|---|---|---|---|---|
+| Ti28V24Nb18Mo15Zr15 | Vickers hardness | 531 HV | 452 (316–588) | -14.9 % |  |
+| Ti28V24Nb18Mo15Zr15 | Yield strength (compression) | 1628 MPa | 1457 (1087–1827) | -10.5 % | 1944 MPa |
+| Ti24V25Nb25Cr18Al8 | Vickers hardness | 523 HV | 495 (331–659) | -5.3 % |  |
+| Ti24V25Nb25Cr18Al8 | Yield strength (compression) | 1492 MPa | 1174 (748–1601) | -21.3 % | 1508 MPa |
+| Ti24V18Nb24Mo18Hf16 | Vickers hardness | 552 HV | 471 (344–597) | -14.7 % |  |
+| Ti24V18Nb24Mo18Hf16 | Yield strength (compression) | 1689 MPa | 1370 (1015–1725) | -18.9 % | 1684 MPa |
+
+Source: Yuan et al., Front. Mater. 13 (2026), doi:10.3389/fmats.2026.1933571 (vacuum arc melted, as-cast).
+
 ## Is ~95 % reliability achieved?
 
 No - not for point predictions, and no such claim is made. What *is* achieved:
 
 * The conformal prediction intervals are **calibrated**: on held-out alloy groups the 95 % interval contains the measured value about 95 % of the time (table above). A user can therefore rely on the *interval* at the stated level, not on the point value.
 * Hardness and compressive yield strength reach R² ≈ 0.8 on unseen alloys. Tensile yield strength, UTS and especially elongation are much harder (processing, grain size, defects and test details are only coarsely captured), so their intervals are wide.
-* No independent experimental validation (alloys synthesised after model training) has been performed yet. That is required before any accuracy claim.
+* The only test on alloys synthesised after training is the three-alloy blind test above (all inside the 90 % intervals, but biased low). No alloy designed by this platform has been made and tested; a larger prospective test is required before any accuracy claim.
 
 ### Measurement-scatter context
 
