@@ -221,6 +221,7 @@ def load_debnath2026(root: Path, log: dict) -> list[dict]:
     data/raw/zenodo_23199438/. Rows are tensile tests at room temperature after the stated processing.
     """
     out = []
+    n_nodoi = 0
     if not root.exists():
         return out
     for path in sorted(root.glob("*.csv")):
@@ -234,20 +235,29 @@ def load_debnath2026(root: Path, log: dict) -> list[dict]:
                 continue
             formula = "".join(f"{e}{v:g}" for e, v in comp.items())
             hom_K, ann_K, cr = _f(g(r, "hom_temp(k)")), _f(g(r, "anneal_temp(k)")), _f(g(r, "cr(%)"))
+            # 293 K in the heat-treatment columns encodes "step not performed"
+            hom_K = None if hom_K is None or hom_K <= 300 else hom_K
+            ann_K = None if ann_K is None or ann_K <= 300 else ann_K
+            doi_raw = str(g(r, "doi") or "")
+            m = re.search(r"10\.\d{4,9}/[^'\"\]\s,]+", doi_raw)
+            if not m:
+                n_nodoi += 1
+                continue
             base = {
                 "source": "zenodo_23199438", "source_file": path.name, "source_row": int(k), "formula_raw": formula,
                 "processing_raw": None, "microstructure_raw": None, "grain_size_um": None,
-                "doi": norm_doi(g(r, "doi")), "title": "", "year": None, "test_mode": "T", "test_temp_C": 25.0, "temp_assumed": True,
+                "doi": norm_doi(m.group(0)), "title": "", "year": None, "test_mode": "T", "test_temp_C": 25.0, "temp_assumed": True,
                 "hom_T_C": None if not hom_K else hom_K - 273.15, "anneal_T_C": None if not ann_K else ann_K - 273.15,
-                "anneal_t_h": _f(g(r, "anneal_time(h)")), "cold_reduction_pct": cr,
+                "anneal_t_h": _f(g(r, "anneal_time(h)")) if ann_K else None, "cold_reduction_pct": cr,
+                "hom_t_h": _f(g(r, "hom_time(h)")) if hom_K else None,
                 "coarse_hint": "WROUGHT" if (cr or 0) > 0 else ("ANNEAL" if (hom_K or ann_K) else "CAST"),
             }
             ys, el = _f(g(r, "ys(mpa)")), _f(g(r, "el(%)"))
             if ys is not None:
                 out.append({**base, "property": "ys", "value": ys})
-            if el is not None:
+            if el is not None and el > 0:   # 0 is used for "not reported" (e.g. rows without YS)
                 out.append({**base, "property": "elongation", "value": el})
-    log["zenodo_23199438_rows"] = len(out)
+    log["zenodo_23199438"] = {"records_used": len(out), "rows_skipped_without_doi": n_nodoi}
     return out
 
 
@@ -291,9 +301,7 @@ def build(raw: Path = RAW, out_dir: Path = PROCESSED) -> pd.DataFrame:
             df[c] = None
     df["grain_size_um"] = df["grain_size_um"].where(df["grain_size_um"].notna(), df["grain_size_um_manual"])
     df["processing_class"] = [classify_processing(p) if p else h for p, h in zip(df.processing_raw, df.coarse_hint)]
-    feats = [route_features(r.processing_raw, r.processing_class, r.grain_size_um, r.cold_reduction_pct, r.anneal_T_C,
-                            r.anneal_t_h, r.hom_T_C) for r in df.itertuples()]
-    df = pd.concat([df.reset_index(drop=True), pd.DataFrame(feats)], axis=1)
+
     df["phase_class"] = [classify_phase(p) for p in df.microstructure_raw]
     df["unit"] = df.property.map(UNITS)
 
@@ -337,6 +345,31 @@ def build(raw: Path = RAW, out_dir: Path = PROCESSED) -> pd.DataFrame:
     df = df[keep].drop(columns=["_prio", "_t"])
     log["steps"].append({"step": "duplicate removal (values within 2% for same alloy/paper/conditions)",
                          "rows": len(df), "n_removed": n_dupe})
+
+    # cross-source duplicates: the Zenodo processing dataset re-reports tests already in MPEA/ULTERA under a
+    # different processing label. Keep the Zenodo copy (it has numeric processing parameters), inherit grain size.
+    z = df[df.source == "zenodo_23199438"]
+    drop_idx, n_x = set(), 0
+    if len(z):
+        others = df[(df.source != "zenodo_23199438") & (df.test_mode == "T")]
+        grp = others.groupby(["comp_key", "doi", "property"]).groups
+        for i, r in z.iterrows():
+            for j in grp.get((r.comp_key, r.doi, r.property), []):
+                if j in drop_idx:
+                    continue
+                v = df.at[j, "value"]
+                if abs(r.value - v) <= 0.02 * max(abs(v), 1e-9):
+                    if pd.isna(df.at[i, "grain_size_um"]) and pd.notna(df.at[j, "grain_size_um"]):
+                        df.at[i, "grain_size_um"] = df.at[j, "grain_size_um"]
+                    drop_idx.add(j)
+                    n_x += 1
+                    break
+        df = df.drop(index=list(drop_idx))
+    log["steps"].append({"step": "cross-source duplicates (Zenodo processing dataset vs MPEA/ULTERA)", "rows": len(df), "n_removed": n_x})
+
+    feats = [route_features(r.processing_raw, r.processing_class, r.grain_size_um, r.cold_reduction_pct, r.anneal_T_C,
+                            r.anneal_t_h, r.hom_T_C) for r in df.itertuples()]
+    df = pd.concat([df.reset_index(drop=True), pd.DataFrame(feats)], axis=1)
 
     # fill titles/years for ULTERA rows whose DOI also appears in the curated MPEA references
     ref = df[df.title.astype(str).str.len() > 0].drop_duplicates("doi").set_index("doi")

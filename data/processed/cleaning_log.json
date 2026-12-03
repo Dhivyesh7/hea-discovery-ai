@@ -2,15 +2,16 @@
   "steps": [
     {
       "step": "loaded",
-      "rows": 13029,
+      "rows": 13675,
       "by_source": {
         "ultera_amk": 8872,
-        "mpea2020": 4157
+        "mpea2020": 4157,
+        "zenodo_23199438": 646
       }
     },
     {
       "step": "composition parsed",
-      "rows": 13025,
+      "rows": 13671,
       "unparsable_formulas": [
         "(Gd0.2Tb0.18Dy0.18Co0.2Al0.24)43H57"
       ],
@@ -18,15 +19,15 @@
     },
     {
       "step": "kept alloys with >=3 elements",
-      "rows": 13016
+      "rows": 13658
     },
     {
       "step": "dropped rows without DOI",
-      "rows": 13016
+      "rows": 13658
     },
     {
       "step": "plausibility ranges",
-      "rows": 13000,
+      "rows": 13642,
       "n_rejected": 16,
       "rejected": [
         {
@@ -161,19 +162,28 @@
     },
     {
       "step": "duplicate removal (values within 2% for same alloy/paper/conditions)",
-      "rows": 8483,
-      "n_removed": 4517
+      "rows": 9102,
+      "n_removed": 4540
+    },
+    {
+      "step": "cross-source duplicates (Zenodo processing dataset vs MPEA/ULTERA)",
+      "rows": 8994,
+      "n_removed": 108
     }
   ],
   "ultera_skipped_files": [
     "Jang2024_DFT_RCCA.csv"
   ],
+  "zenodo_23199438": {
+    "records_used": 646,
+    "rows_skipped_without_doi": 321
+  },
   "final": {
-    "n_records": 8483,
-    "n_alloys": 2277,
-    "n_dois": 599,
+    "n_records": 8994,
+    "n_alloys": 2358,
+    "n_dois": 654,
     "n_records_with_citation_key_only": 87,
-    "n_systems": 578,
+    "n_systems": 592,
     "by_property": {
       "comp_strain_C": {
         "records": 656,
@@ -181,9 +191,9 @@
         "dois": 150
       },
       "elongation_T": {
-        "records": 568,
-        "alloys": 236,
-        "dois": 129
+        "records": 837,
+        "alloys": 342,
+        "dois": 193
       },
       "hardness": {
         "records": 1887,
@@ -211,9 +221,9 @@
         "dois": 205
       },
       "ys_T": {
-        "records": 565,
-        "alloys": 240,
-        "dois": 132
+        "records": 807,
+        "alloys": 336,
+        "dois": 188
       }
     }
   }

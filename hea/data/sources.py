@@ -53,6 +53,18 @@ SOURCES: dict[str, Source] = {
                "(10.1016/j.dib.2022.108582), the Wang et al. 2023 hardness compilation (10.1016/j.ijrmhm.2023.106246) "
                "and many single-paper extractions. DFT rows (e.g. Jang2024_DFT_RCCA) are excluded."),
     ),
+    "zenodo_23199438": Source(
+        key="zenodo_23199438",
+        name="HEA tensile dataset with processing parameters (Debnath, Mishra & Mathew 2026)",
+        citation=('Dataset for "Data-Driven Discovery, Processing Optimization, and Experimental Validation of Novel '
+                  'High-Entropy Alloys", Zenodo (2026)'),
+        doi="10.5281/zenodo.23199438",
+        licence="CC BY 4.0",
+        git_url="",
+        files=["training_dataset_aggregated.csv"],
+        notes=("Manual download into data/raw/zenodo_23199438/. Tensile YS and elongation with homogenisation, cold-rolling "
+               "and annealing parameters; rows without a DOI are skipped."),
+    ),
 }
 
 ELEMENT_DATA_CITATIONS = [
@@ -71,6 +83,9 @@ def collect(dest: Path = RAW, keys: list[str] | None = None) -> dict:
         if keys and key not in keys:
             continue
         target = dest / key
+        if not src.git_url:  # manual-download source
+            manifest["sources"][key] = {**asdict(src), "commit": None, "path": str(target), "present": target.exists()}
+            continue
         if not target.exists():
             subprocess.run(["git", "clone", "--depth", "1", src.git_url, str(target)], check=True)
         commit = subprocess.run(["git", "-C", str(target), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()

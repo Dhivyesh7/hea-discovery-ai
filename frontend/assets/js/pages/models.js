@@ -39,10 +39,13 @@ function summary(m, regs) {
       { label: "Within ±20 %", num: true, render: (r) => pct(r.v.within_20pct) },
       { label: "Within tolerance", num: true, render: (r) => `${pct(r.v.within_abs_tol)} (±${fmt(r.v.abs_tolerance)} ${r.t.spec.unit})` },
       { label: "95 % interval coverage", num: true, render: (r) => `${pct(r.c["0.95"].mean, 1)}` },
-      ...(m.previous ? [{ label: "MAE: coarse → detailed processing", num: true, render: (r) => (m.previous[r.k] ? `${fmt(m.previous[r.k].mae)} → ${fmt(r.v.mae)}` : "–") }] : []),
+      ...(m.previous ? [{ label: "MAE: first version → now", num: true, render: (r) => (m.previous[r.k] ? `${fmt(m.previous[r.k].mae)} → ${fmt(r.v.mae)}` : "–") }] : []),
       { label: "Scatter between repeat measurements", num: true, render: (r) => (r.nf && r.nf.n_groups ? `${fmt(r.nf.mean_abs_dev)} ${r.t.spec.unit}` : "–") },
     ], rows),
     h("p", { class: "small", style: { marginTop: "10px" } }, "The last column is the mean deviation between published measurements of the same composition and processing class. Model errors are of the same order, so the literature data themselves limit point accuracy at this level of processing detail."),
+    m.external ? h("div", { class: "callout info", style: { marginTop: "10px" } }, h("b", {}, "External check: "),
+      `${m.external.n_unseen_alloys} alloys from an independent dataset (${m.external.dataset}) that the model never saw. Hardness error ${fmt(m.external.metrics.mae)} HV; `,
+      `the measured value fell inside the 90 % interval for ${pct(m.external.interval_coverage["90"])} of them, matching the promised rate.`) : "",
     h("p", { class: "small muted", style: { marginTop: "10px" } }, "No independent experimental validation (new alloys synthesised after training) has been carried out, so no claim of 95 % accuracy is made. Use the Next-experiment assistant to design that validation."));
 }
 

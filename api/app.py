@@ -215,6 +215,9 @@ async def model_metrics(request):
     if prev.exists():
         pm = json.loads(prev.read_text())
         out["previous"] = {k: v["validation"]["composition_grouped_nested"] for k, v in pm.get("targets", {}).items()}
+    ext = MODELS / "external_validation.json"
+    if ext.exists():
+        out["external"] = {k: v for k, v in json.loads(ext.read_text()).items() if k != "alloys"}
     return ok(out)
 
 

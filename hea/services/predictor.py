@@ -137,6 +137,11 @@ class Predictor:
                                   + (f", {spec.test_mode == 'T' and 'tension' or 'compression'}" if spec.test_mode else "")
                                   + f", processing: {proc_label}",
                 }
+            cons = []
+            if "ys_T" in props and "uts_T" in props and props["uts_T"]["value"] < props["ys_T"]["value"]:
+                cons.append("Predicted UTS is below the predicted tensile yield strength, which is physically inconsistent. The UTS "
+                            "model has much less processing-parameter data than the yield-strength model; trust the yield strength more "
+                            "for heavily processed states.")
             phase = None
             if "phase" in raw:
                 pr = raw["phase"]["proba"][n]
@@ -148,7 +153,7 @@ class Predictor:
             d = desc.iloc[n].to_dict()
             item = {
                 "composition": {k: round(v * 100, 3) for k, v in fr.items()},
-                "formula": pretty(fr), "comp_key": comp_key(fr), "warnings": warn_list[n] + proc_warn,
+                "formula": pretty(fr), "comp_key": comp_key(fr), "warnings": warn_list[n] + proc_warn + cons,
                 "processing": proc_class, "processing_label": proc_label, "processing_spec": processing,
                 "temperature_C": temperature_C,
                 "properties": props, "phase": phase,

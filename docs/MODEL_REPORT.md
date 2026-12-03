@@ -1,6 +1,6 @@
 # Model performance report
 
-Generated from `models/metrics.json` (trained 2026-12-02T18:22:01 UTC, seed 0, 8 random-search draws per learner and outer fold, fast mode: 150 trees).
+Generated from `models/metrics.json` (trained 2026-12-02T20:16:02 UTC, seed 0, 8 random-search draws per learner and outer fold, fast mode: 150 trees).
 
 All scores are **out-of-sample for unseen alloys**: nested 5-fold cross-validation with folds grouped by composition (every record of an alloy, from any paper, is in the same fold) and hyper-parameters tuned only inside the training folds.
 
@@ -9,9 +9,9 @@ All scores are **out-of-sample for unseen alloys**: nested 5-fold cross-validati
 | Property | Records / alloys / papers | Selected learner | MAE | RMSE | R² | within ±10 % | within ±20 % | within abs. tol. | 90 % PI coverage | 95 % PI coverage |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Vickers hardness (HV) | 1774 / 1252 / 282 | extra_trees | 58.7 | 89.8 | 0.842 | 54 % | 76 % | 60 % (±50) | 89.6 % | 94.8 % |
-| Yield strength (tension) (MPa) | 485 / 240 / 131 | extra_trees | 164.2 | 247.0 | 0.524 | 31 % | 51 % | 50 % (±100) | 88.9 % | 94.5 % |
+| Yield strength (tension) (MPa) | 727 / 336 / 187 | extra_trees | 157.3 | 230.6 | 0.585 | 28 % | 50 % | 49 % (±100) | 89.1 % | 94.2 % |
 | Ultimate tensile strength (MPa) | 454 / 235 / 128 | extra_trees | 166.4 | 241.0 | 0.441 | 40 % | 63 % | 49 % (±100) | 90.0 % | 95.2 % |
-| Tensile elongation (%) | 487 / 236 / 128 | extra_trees | 13.3 | 18.2 | 0.351 | 16 % | 30 % | 28 % (±5) | 90.2 % | 95.0 % |
+| Tensile elongation (%) | 756 / 342 / 192 | extra_trees | 13.5 | 19.0 | 0.253 | 16 % | 33 % | 32 % (±5) | 89.6 % | 95.2 % |
 | Yield strength (compression) (MPa) | 1384 / 626 / 205 | extra_trees | 172.5 | 267.5 | 0.769 | 40 % | 61 % | 61 % (±150) | 90.0 % | 94.9 % |
 
 **Phase classifier** (extra_trees, 2116 observations of 1657 alloys): accuracy 0.835, balanced accuracy 0.809, macro-F1 0.792. The empirical VEC rule on the same data: balanced accuracy 0.601.
@@ -25,18 +25,21 @@ Confusion matrix (rows = reported, columns = predicted; FCC, BCC, FCC+BCC, IM-co
    55     48     43    522
 ```
 
-## Effect of the detailed processing-history inputs (v1 → v2)
+## Model versions
 
-v1 used five coarse processing classes; v2 adds route steps (homogenise, hot/cold work, anneal, age, HIP, quench), grain size and numeric processing parameters where reported. Same nested, composition-grouped protocol.
+v1: five coarse processing classes. v2: + detailed processing history (route steps, grain size, numeric parameters). v3: + Zenodo processing-parameter dataset (doi:10.5281/zenodo.23199438). Same nested, composition-grouped protocol. Note that v3 is evaluated on a larger tensile dataset, so its scores are not on identical test alloys.
 
-| Property | v1 MAE | v2 MAE | v1 R² | v2 R² |
-|---|---|---|---|---|
-| Vickers hardness | 59.7 | 58.7 | 0.837 | 0.842 |
-| Yield strength (tension) | 189.2 | 164.2 | 0.421 | 0.524 |
-| Ultimate tensile strength | 189.1 | 166.4 | 0.314 | 0.441 |
-| Tensile elongation | 13.9 | 13.3 | 0.290 | 0.351 |
-| Yield strength (compression) | 170.8 | 172.5 | 0.773 | 0.769 |
-| Phase (balanced accuracy) | 0.799 | 0.809 | | |
+| Property | v1 MAE / R² | v2 MAE / R² | v3 MAE / R² |
+|---|---|---|---|
+| Vickers hardness (1774 rec.) | 59.7 / 0.837 | 58.7 / 0.842 | 58.7 / 0.842 |
+| Yield strength (tension) (727 rec.) | 189.2 / 0.421 | 164.2 / 0.524 | 157.3 / 0.585 |
+| Ultimate tensile strength (454 rec.) | 189.1 / 0.314 | 166.4 / 0.441 | 166.4 / 0.441 |
+| Tensile elongation (756 rec.) | 13.9 / 0.290 | 13.3 / 0.351 | 13.5 / 0.253 |
+| Yield strength (compression) (1384 rec.) | 170.8 / 0.773 | 172.5 / 0.769 | 172.5 / 0.769 |
+
+## External validation (never used for training)
+
+Iowa State MPEA hardness (doi:10.5281/zenodo.7675806): 36 alloys absent from the training data. Hardness MAE 61.9 HV, R² 0.57; measured value inside the 68/90/95 % interval for 69 / 92 / 97 % of alloys. Processing is not reported in this dataset; predictions assume the as-cast route.
 
 ## Is ~95 % reliability achieved?
 
@@ -53,9 +56,9 @@ Repeated measurements of the *same* composition with the *same* processing class
 | Property | groups with repeats | mean abs. deviation from group mean | within ±10 % of group mean |
 |---|---|---|---|
 | Vickers hardness | 127 | 46.8 HV | 55 % |
-| Yield strength (tension) | 72 | 166.1 MPa | 26 % |
+| Yield strength (tension) | 108 | 181.5 MPa | 25 % |
 | Ultimate tensile strength | 70 | 130.7 MPa | 47 % |
-| Tensile elongation | 72 | 10.4 % | 29 % |
+| Tensile elongation | 110 | 10.4 % | 26 % |
 | Yield strength (compression) | 102 | 74.3 MPa | 79 % |
 
 ## Learner comparison (nested CV, unseen alloys)
@@ -65,10 +68,10 @@ Repeated measurements of the *same* composition with the *same* processing class
 | Learner | MAE | RMSE | R² | within ±20 % | time (s) |
 |---|---|---|---|---|---|
 | ridge | 99.8 | 135.2 | 0.642 | 57 % | 1 |
-| random_forest | 66.2 | 97.3 | 0.814 | 73 % | 50 |
-| extra_trees **(selected)** | 58.7 | 89.8 | 0.842 | 76 % | 37 |
-| gradient_boosting | 65.5 | 95.5 | 0.821 | 74 % | 141 |
-| hist_gradient_boosting | 63.5 | 94.0 | 0.827 | 76 % | 94 |
+| random_forest | 66.2 | 97.3 | 0.814 | 73 % | 52 |
+| extra_trees **(selected)** | 58.7 | 89.8 | 0.842 | 76 % | 39 |
+| gradient_boosting | 65.5 | 95.5 | 0.821 | 74 % | 142 |
+| hist_gradient_boosting | 63.5 | 94.0 | 0.827 | 76 % | 95 |
 
 Validation-scheme comparison for the selected configuration:
 
@@ -85,32 +88,32 @@ Top features by mean |SHAP|: Elements not in this alloy (34.6), Valence electron
 
 | Learner | MAE | RMSE | R² | within ±20 % | time (s) |
 |---|---|---|---|---|---|
-| ridge | 203.7 | 278.8 | 0.394 | 35 % | 0 |
-| random_forest | 179.9 | 257.1 | 0.484 | 45 % | 24 |
-| extra_trees **(selected)** | 164.2 | 247.0 | 0.524 | 51 % | 17 |
-| gradient_boosting | 177.5 | 254.7 | 0.494 | 46 % | 38 |
-| hist_gradient_boosting | 170.9 | 247.7 | 0.521 | 46 % | 41 |
+| ridge | 209.3 | 277.8 | 0.398 | 33 % | 1 |
+| random_forest | 167.5 | 239.1 | 0.555 | 45 % | 27 |
+| extra_trees **(selected)** | 157.3 | 230.6 | 0.585 | 50 % | 22 |
+| gradient_boosting | 157.1 | 230.8 | 0.585 | 49 % | 58 |
+| hist_gradient_boosting | 158.8 | 230.0 | 0.588 | 46 % | 62 |
 
 Validation-scheme comparison for the selected configuration:
 
 | Split | MAE | R² |
 |---|---|---|
-| unseen alloys (nested) | 164.2 | 0.524 |
-| unseen papers | 198.4 | 0.432 |
-| unseen alloy systems | 183.9 | 0.484 |
-| random K-fold (leaky, contrast only) | 147.7 | 0.588 |
+| unseen alloys (nested) | 157.3 | 0.585 |
+| unseen papers | 186.2 | 0.480 |
+| unseen alloy systems | 191.6 | 0.502 |
+| random K-fold (leaky, contrast only) | 132.4 | 0.667 |
 
-Top features by mean |SHAP|: Production route (62.3), Grain size (60.1), Hot/cold working (37.4), Melting point spread (33.2), Elements not in this alloy (32.4), Annealing (16), Valence electron concentration (15.5), Λ parameter (11.7)
+Top features by mean |SHAP|: Hot/cold working (112), Annealing (74.6), Elements not in this alloy (57.1), Melting point spread (33.9), Valence electron concentration (27.5), Grain size (25.2), Production route (24.1), Ti content (14.2)
 
 ### Ultimate tensile strength
 
 | Learner | MAE | RMSE | R² | within ±20 % | time (s) |
 |---|---|---|---|---|---|
-| ridge | 228.1 | 364.5 | -0.279 | 47 % | 0 |
-| random_forest | 178.1 | 250.2 | 0.397 | 59 % | 21 |
+| ridge | 228.1 | 364.5 | -0.279 | 47 % | 1 |
+| random_forest | 178.1 | 250.2 | 0.397 | 59 % | 23 |
 | extra_trees **(selected)** | 166.4 | 241.0 | 0.441 | 63 % | 18 |
-| gradient_boosting | 177.8 | 247.6 | 0.410 | 60 % | 35 |
-| hist_gradient_boosting | 175.6 | 246.8 | 0.413 | 60 % | 45 |
+| gradient_boosting | 177.8 | 247.6 | 0.410 | 60 % | 37 |
+| hist_gradient_boosting | 175.6 | 246.8 | 0.413 | 60 % | 44 |
 
 Validation-scheme comparison for the selected configuration:
 
@@ -127,32 +130,32 @@ Top features by mean |SHAP|: Production route (67.6), Hot/cold working (40.6), �
 
 | Learner | MAE | RMSE | R² | within ±20 % | time (s) |
 |---|---|---|---|---|---|
-| ridge | 15.8 | 21.0 | 0.134 | 22 % | 0 |
-| random_forest | 14.2 | 19.0 | 0.290 | 27 % | 21 |
-| extra_trees **(selected)** | 13.3 | 18.2 | 0.351 | 30 % | 17 |
-| gradient_boosting | 14.7 | 20.1 | 0.201 | 26 % | 38 |
-| hist_gradient_boosting | 14.9 | 19.8 | 0.227 | 28 % | 51 |
+| ridge | 16.0 | 20.9 | 0.092 | 23 % | 1 |
+| random_forest | 13.9 | 18.9 | 0.260 | 27 % | 30 |
+| extra_trees **(selected)** | 13.5 | 19.0 | 0.253 | 33 % | 24 |
+| gradient_boosting | 13.7 | 19.2 | 0.237 | 30 % | 61 |
+| hist_gradient_boosting | 14.3 | 19.8 | 0.187 | 30 % | 71 |
 
 Validation-scheme comparison for the selected configuration:
 
 | Split | MAE | R² |
 |---|---|---|
-| unseen alloys (nested) | 13.3 | 0.351 |
-| unseen papers | 15.5 | 0.146 |
-| unseen alloy systems | 15.6 | 0.154 |
-| random K-fold (leaky, contrast only) | 10.8 | 0.539 |
+| unseen alloys (nested) | 13.5 | 0.253 |
+| unseen papers | 14.3 | 0.205 |
+| unseen alloy systems | 16.1 | 0.074 |
+| random K-fold (leaky, contrast only) | 9.9 | 0.555 |
 
-Top features by mean |SHAP|: Grain size (3.61), Elements not in this alloy (2.57), Production route (1.94), Nb content (1.27), Smallest fraction (1.12), Melting point spread (0.926), Valence electron concentration (0.921), VEC spread (0.847)
+Top features by mean |SHAP|: Annealing (3.83), Hot/cold working (2.98), Elements not in this alloy (2.31), Melting point spread (2.11), Grain size (2.04), Valence electron concentration (1.12), Nb content (0.985), Number of elements (0.942)
 
 ### Yield strength (compression)
 
 | Learner | MAE | RMSE | R² | within ±20 % | time (s) |
 |---|---|---|---|---|---|
 | ridge | 252.8 | 348.3 | 0.608 | 45 % | 1 |
-| random_forest | 184.1 | 275.8 | 0.754 | 57 % | 42 |
+| random_forest | 184.1 | 275.8 | 0.754 | 57 % | 41 |
 | extra_trees **(selected)** | 172.5 | 267.5 | 0.769 | 61 % | 31 |
-| gradient_boosting | 186.9 | 276.6 | 0.753 | 56 % | 99 |
-| hist_gradient_boosting | 183.2 | 281.4 | 0.744 | 57 % | 87 |
+| gradient_boosting | 186.9 | 276.6 | 0.753 | 56 % | 97 |
+| hist_gradient_boosting | 183.2 | 281.4 | 0.744 | 57 % | 91 |
 
 Validation-scheme comparison for the selected configuration:
 

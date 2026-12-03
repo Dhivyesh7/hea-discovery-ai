@@ -1,0 +1,242 @@
+{
+  "dataset": "Iowa State MPEA hardness (doi:10.5281/zenodo.7675806)",
+  "n_rows": 243,
+  "n_unseen_alloys": 36,
+  "metrics": {
+    "n": 36,
+    "mae": 61.91564804349176,
+    "rmse": 86.55410338955289,
+    "r2": 0.5663460574295004,
+    "median_abs_error": 48.01366256788157,
+    "median_rel_error": 0.10422699517200087,
+    "bias": 28.46686537674743,
+    "within_10pct": 0.4444444444444444,
+    "within_20pct": 0.7777777777777778,
+    "abs_tolerance": 50.0,
+    "within_abs_tol": 0.5555555555555556
+  },
+  "interval_coverage": {
+    "68": 0.6944444444444444,
+    "90": 0.9166666666666666,
+    "95": 0.9722222222222222
+  },
+  "alloys": [
+    {
+      "alloy": "AlCo2CrFeMo0.5Ni1.5",
+      "measured": 586.0,
+      "predicted": 494.0460106768225,
+      "domain": "borderline"
+    },
+    {
+      "alloy": "AlCo2CrFeMo0.5Ni2",
+      "measured": 395.0,
+      "predicted": 462.489731231051,
+      "domain": "in-domain"
+    },
+    {
+      "alloy": "Al0.2Co1.5CrFeNi1.5Ti0",
+      "measured": 487.0,
+      "predicted": 159.79313683982534,
+      "domain": "in-domain"
+    },
+    {
+      "alloy": "Al0.3CrFe1.5MnNi0.6",
+      "measured": 297.0,
+      "predicted": 313.12279741467955,
+      "domain": "in-domain"
+    },
+    {
+      "alloy": "AlCoCuFeNbNi",
+      "measured": 578.0,
+      "predicted": 586.9905747818567,
+      "domain": "borderline"
+    },
+    {
+      "alloy": "Al1.125CuFe0.75NiTi1.1",
+      "measured": 516.0,
+      "predicted": 513.8198064472514,
+      "domain": "borderline"
+    },
+    {
+      "alloy": "Al22.5Cu20Fe15Ni20Ti2",
+      "measured": 516.0,
+      "predicted": 462.0671952149114,
+      "domain": "borderline"
+    },
+    {
+      "alloy": "CoCrCuFeMoNiTiVZr",
+      "measured": 850.0,
+      "predicted": 723.953573630825,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Cu25Mn25Ni25Zn25",
+      "measured": 147.0,
+      "predicted": 310.56533130234396,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Cu26.6Mn26.6Ni26.6Zn20",
+      "measured": 109.0,
+      "predicted": 268.50480380371397,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Cu30Mn30Ni30Al10",
+      "measured": 241.0,
+      "predicted": 269.7566346025666,
+      "domain": "borderline"
+    },
+    {
+      "alloy": "Cu30Mn30Ni30Sn11",
+      "measured": 318.0,
+      "predicted": 317.2421891889662,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Cu31.6Mn31.6Ni31.6Al5",
+      "measured": 166.0,
+      "predicted": 234.85092330884314,
+      "domain": "borderline"
+    },
+    {
+      "alloy": "Mo85.25Ta9.52Ti2.29Zr2.94",
+      "measured": 422.2,
+      "predicted": 495.88550573375306,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo82.23W1.29Ta9.46Ti3.27Zr3.36Al0.39",
+      "measured": 429.4,
+      "predicted": 520.9655681224527,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo82.93W2Ta9.89Ti2.4Zr2.72Al0.05",
+      "measured": 410.8,
+      "predicted": 496.4995135805007,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo80.67W3.3Ta10.34Ti2.45Zr3.13Al0.05Cr0.06",
+      "measured": 411.6,
+      "predicted": 498.2010510202313,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo79.73W0.09Ta12.36Ti3.92Zr3.88Cr0.03",
+      "measured": 479.8,
+      "predicted": 516.886612105051,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo78.53W1.06Ta12.53Ti3.68Zr4.18Cr0.03",
+      "measured": 492.6,
+      "predicted": 519.0527856267597,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo78.58W2.14Ta11.19Ti3.79Zr4.3",
+      "measured": 480.7,
+      "predicted": 518.9440885461669,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo75.86W3.13Ta12.65Ti3.89Zr4.47",
+      "measured": 517.4,
+      "predicted": 520.7149435332142,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo75.66W3.69Ta12.2Ti3.8Zr4.65",
+      "measured": 501.0,
+      "predicted": 518.2987432337577,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo73.77W7.67Ta10.17Ti3.7Zr4.69",
+      "measured": 473.1,
+      "predicted": 522.2707263514654,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo81.5W1.63Ta6.37Ti3.9Zr4.51Al1.96Cr0.13",
+      "measured": 526.4,
+      "predicted": 542.6300963381586,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo78.86W2.93Ta7.48Ti3.69Zr5.36Cr1.68",
+      "measured": 445.0,
+      "predicted": 529.5478710237037,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo79.92Ta9.87Ti4.69Zr5.45Cr0.07",
+      "measured": 487.1,
+      "predicted": 516.8141140322742,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo76.31W0.41Ta9.3Ti6.22Zr7.29Al0.37Cr0.08",
+      "measured": 497.7,
+      "predicted": 554.0964717977191,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo80.87W1.02Ta6.98Ti5.23Zr5.88Al0.03",
+      "measured": 464.6,
+      "predicted": 515.3238793138388,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo76.47W3.17Ta8.64Ti5.25Zr6.45Cr0.02",
+      "measured": 480.2,
+      "predicted": 529.3283717050437,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo73.61W5.27Ta10.49Ti4.71Zr5.93",
+      "measured": 513.8,
+      "predicted": 525.5122304947427,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo71.98W6.62Ta9.97Ti5.06Zr6.32Cr0.06",
+      "measured": 494.5,
+      "predicted": 527.0637407794303,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo80.03W1.49Ta4.47Ti5.24Zr6.01Al2.73Cr0.04",
+      "measured": 514.0,
+      "predicted": 542.0557953516625,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo78.09W3.06Ta4.93Ti4.92Zr7.9Cr1.1",
+      "measured": 485.5,
+      "predicted": 525.1964490131289,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo81.65W0.17Ta18.12Ti0.05",
+      "measured": 436.4,
+      "predicted": 477.3307589932713,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo74.54W4.2Ta21.25",
+      "measured": 436.2,
+      "predicted": 483.09895343071946,
+      "domain": "partly out-of-domain"
+    },
+    {
+      "alloy": "Mo77.21W4.17Ta17.69Ti0.34Zr0.07Al0.1Cr0.41",
+      "measured": 387.5,
+      "predicted": 505.3861749922046,
+      "domain": "partly out-of-domain"
+    }
+  ],
+  "note": "Processing is not reported in this dataset; predictions assume the as-cast route."
+}

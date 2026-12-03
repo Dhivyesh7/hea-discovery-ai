@@ -91,21 +91,37 @@ def write_report(m: dict, imp: dict):
               f"{ph['vec_rule_baseline']['balanced_accuracy']:.3f}.", "",
               "Confusion matrix (rows = reported, columns = predicted; " + ", ".join(v["labels"]) + "):", "", "```"]
         L += ["  ".join(f"{x:5d}" for x in row) for row in v["confusion_matrix"]] + ["```"]
-    prev = MODELS / "previous" / "metrics_v1.json"
-    if prev.exists():
-        pm = json.loads(prev.read_text())
-        L += ["", "## Effect of the detailed processing-history inputs (v1 → v2)", "",
-              "v1 used five coarse processing classes; v2 adds route steps (homogenise, hot/cold work, anneal, age, HIP, quench), "
-              "grain size and numeric processing parameters where reported. Same nested, composition-grouped protocol.", "",
-              "| Property | v1 MAE | v2 MAE | v1 R² | v2 R² |", "|---|---|---|---|---|"]
+    versions = []
+    for tag, fn, desc in [("v1", "metrics_v1.json", "coarse processing classes"),
+                          ("v2", "metrics_v2.json", "+ processing-history inputs")]:
+        fp = MODELS / "previous" / fn
+        if fp.exists():
+            versions.append((tag, json.loads(fp.read_text()), desc))
+    if versions:
+        cur = "v3" if len(versions) >= 2 else "v2"
+        L += ["", "## Model versions", "",
+              "v1: five coarse processing classes. v2: + detailed processing history (route steps, grain size, numeric parameters). "
+              "v3: + Zenodo processing-parameter dataset (doi:10.5281/zenodo.23199438). Same nested, composition-grouped protocol. "
+              "Note that v3 is evaluated on a larger tensile dataset, so its scores are not on identical test alloys.", "",
+              "| Property | " + " | ".join(f"{t} MAE / R²" for t, _, _ in versions) + f" | {cur} MAE / R² |",
+              "|---|" + "---|" * (len(versions) + 1)]
         for k, t in m["targets"].items():
-            if t["spec"]["kind"] != "regression" or k not in pm.get("targets", {}):
+            if t["spec"]["kind"] != "regression":
                 continue
-            a, b = pm["targets"][k]["validation"]["composition_grouped_nested"], t["validation"]["composition_grouped_nested"]
-            L.append(f"| {t['spec']['label']} | {f(a['mae'])} | {f(b['mae'])} | {f(a['r2'], 3)} | {f(b['r2'], 3)} |")
-        if "phase" in pm.get("targets", {}) and "phase" in m["targets"]:
-            a, b = pm["targets"]["phase"]["validation"]["composition_grouped_nested"], m["targets"]["phase"]["validation"]["composition_grouped_nested"]
-            L.append(f"| Phase (balanced accuracy) | {a['balanced_accuracy']:.3f} | {b['balanced_accuracy']:.3f} | | |")
+            cells = []
+            for _, pm, _ in versions:
+                a = pm.get("targets", {}).get(k, {}).get("validation", {}).get("composition_grouped_nested")
+                cells.append(f"{f(a['mae'])} / {f(a['r2'], 3)}" if a else "–")
+            b = t["validation"]["composition_grouped_nested"]
+            L.append(f"| {t['spec']['label']} ({t['n_records']} rec.) | " + " | ".join(cells) + f" | {f(b['mae'])} / {f(b['r2'], 3)} |")
+    ext = MODELS / "external_validation.json"
+    if ext.exists():
+        e = json.loads(ext.read_text())
+        L += ["", "## External validation (never used for training)", "",
+              f"{e['dataset']}: {e['n_unseen_alloys']} alloys absent from the training data. Hardness MAE {e['metrics']['mae']:.1f} HV, "
+              f"R² {e['metrics']['r2']:.2f}; measured value inside the 68/90/95 % interval for "
+              f"{e['interval_coverage']['68'] * 100:.0f} / {e['interval_coverage']['90'] * 100:.0f} / {e['interval_coverage']['95'] * 100:.0f} % of alloys. "
+              + e["note"]]
     L += ["", "## Is ~95 % reliability achieved?", "",
           "No - not for point predictions, and no such claim is made. What *is* achieved:", "",
           "* The conformal prediction intervals are **calibrated**: on held-out alloy groups the 95 % interval contains the measured value about 95 % of the time (table above). "

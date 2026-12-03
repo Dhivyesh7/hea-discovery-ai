@@ -135,7 +135,13 @@ def train_target(key: str, vocab: list[str], fast=False, n_iter=8, seed=0, log=p
     if is_clf:
         best = max(nested, key=lambda n: nested[n]["metrics"]["balanced_accuracy"])
     else:
-        best = min(nested, key=lambda n: nested[n]["metrics"]["mae"])
+        # Among learners within 1 % of the best nested MAE, prefer averaging tree ensembles: their predictions stay
+        # inside the range of measured values, whereas boosted models can extrapolate to unphysical values.
+        best_mae = min(v["metrics"]["mae"] for v in nested.values())
+        near = [n for n in nested if nested[n]["metrics"]["mae"] <= best_mae * 1.01]
+        pref = ["extra_trees", "random_forest"]
+        bounded = [n for n in pref if n in near]
+        best = bounded[0] if bounded else min(near, key=lambda n: nested[n]["metrics"]["mae"])
     est, space = cands[best]
     y_fit = y if is_clf else DS.transform(spec, y)
     final_search = _search(est, space, n_iter, list(GroupKFold(5, shuffle=True, random_state=seed).split(X, groups=gc)), seed,
